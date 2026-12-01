@@ -1,11 +1,13 @@
 using Edubase.Common.IO;
+using Edubase.Services.Domain;
 using Edubase.Services.Governors;
 using Edubase.Web.UI.Areas.Governors.Models;
 using Edubase.Web.UI.Helpers;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text.Json;
 using System.Threading.Tasks;
-using Edubase.Web.UI.Filters;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Edubase.Web.UI.Areas.Governors.Controllers
@@ -14,6 +16,12 @@ namespace Edubase.Web.UI.Areas.Governors.Controllers
     [MvcAuthorizeRoles(AuthorizedRoles.CanBulkUpdateGovernors)]
     public class GovernorsBulkUpdateController : Controller
     {
+        private const string WasSuccessfulKey = "GovernorsBulkUpdateWasSuccessful";
+        private const string BadFileTypeKey = "GovernorsBulkUpdateBadFileType";
+        private const string ErrorLogUrlKey = "GovernorsBulkUpdateErrorLogUrl";
+        private const string ErrorLogNameKey = "GovernorsBulkUpdateErrorLogName";
+        private const string ErrorsKey = "GovernorsBulkUpdateErrors";
+
         private readonly IGovernorsWriteService _governorsWriteService;
         private readonly IGovernorsReadService _governorsReadService;
 
@@ -26,11 +34,37 @@ namespace Edubase.Web.UI.Areas.Governors.Controllers
         }
 
         [HttpGet("")]
-        [ImportModelState]
         public IActionResult Index()
         {
-            var vm = TempData["ProcessBulkUpdate"] as GovernorsBulkUpdateViewModel
-                     ?? new GovernorsBulkUpdateViewModel();
+            var vm = new GovernorsBulkUpdateViewModel
+            {
+                WasSuccessful = TempData[WasSuccessfulKey] != null,
+                BadFileType = TempData[BadFileTypeKey] != null
+            };
+
+            if (TempData[ErrorLogUrlKey] is string errorLogUrl)
+            {
+                vm.ErrorLogDownload = new FileDownloadDto
+                {
+                    Url = errorLogUrl,
+                    Name = TempData[ErrorLogNameKey] as string
+                };
+            }
+
+            if (TempData[ErrorsKey] is string errorsJson)
+            {
+                var errors = JsonSerializer.Deserialize<Dictionary<string, string[]>>(errorsJson);
+                if (errors != null)
+                {
+                    foreach (var error in errors)
+                    {
+                        foreach (var message in error.Value)
+                        {
+                            ModelState.AddModelError(error.Key, message);
+                        }
+                    }
+                }
+            }
 
             return View("Index", vm);
         }
@@ -43,7 +77,6 @@ namespace Edubase.Web.UI.Areas.Governors.Controllers
         }
 
         [HttpPost("")]
-        [ExportModelState]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> ProcessBulkUpdate(GovernorsBulkUpdateViewModel viewModel)
         {
@@ -90,7 +123,31 @@ namespace Edubase.Web.UI.Areas.Governors.Controllers
                 viewModel.BadFileType = true;
             }
 
-            TempData["ProcessBulkUpdate"] = viewModel;
+            if (viewModel.WasSuccessful)
+            {
+                TempData[WasSuccessfulKey] = true;
+            }
+
+            if (viewModel.BadFileType)
+            {
+                TempData[BadFileTypeKey] = true;
+            }
+
+            if (viewModel.ErrorLogDownload != null)
+            {
+                TempData[ErrorLogUrlKey] = viewModel.ErrorLogDownload.Url;
+                TempData[ErrorLogNameKey] = viewModel.ErrorLogDownload.Name;
+            }
+
+            var errors = ModelState
+                .Where(x => x.Value.Errors.Count > 0)
+                .ToDictionary(x => x.Key, x => x.Value.Errors.Select(error => error.ErrorMessage).ToArray());
+
+            if (errors.Count > 0)
+            {
+                TempData[ErrorsKey] = JsonSerializer.Serialize(errors);
+            }
+
             return RedirectToAction("Index");
         }
     }
