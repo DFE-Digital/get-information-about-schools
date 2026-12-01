@@ -1,4 +1,5 @@
 using Edubase.Web.UI.Helpers.ModelBinding.BindingHandler;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Mvc.ModelBinding.Binders;
 
@@ -19,6 +20,11 @@ public class DefaultModelBinderProvider : IModelBinderProvider
     /// </returns>
     public IModelBinder GetBinder(ModelBinderProviderContext context)
     {
+        if (typeof(IFormFile).IsAssignableFrom(context.Metadata.ModelType))
+        {
+            return null;
+        }
+
         // Allow the built-in body binder to handle Json requests(eg FromBody paramters)
         if (context.BindingInfo.BindingSource?.CanAcceptDataFrom(BindingSource.Body) == true)
         {

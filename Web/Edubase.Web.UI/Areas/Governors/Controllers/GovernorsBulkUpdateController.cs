@@ -76,45 +76,53 @@ namespace Edubase.Web.UI.Areas.Governors.Controllers
             return Redirect(uri);
         }
 
-        [HttpPost("")]
+        [HttpPost("", Name = "GovernorsProcessBulkUpdate")]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> ProcessBulkUpdate(GovernorsBulkUpdateViewModel viewModel)
         {
             if (ModelState.IsValid)
             {
                 var fileName = FileHelper.GetTempFileName(Path.GetExtension(viewModel.BulkFile.FileName));
-                viewModel.BulkFile.SaveAs(fileName);
-
-                if (new FileInfo(fileName).Length > 1_000_000)
+                try
                 {
-                    ModelState.AddModelError("BulkFile", "The file size is too large. Please use a file size smaller than 1MB");
-                }
-                else
-                {
-                    var result = await _governorsWriteService.BulkUpdateValidateAsync(fileName, User);
-                    if (result.Success.GetValueOrDefault())
+                    using (var stream = new FileStream(fileName, FileMode.Create))
                     {
-                        var apiResponse = await _governorsWriteService.BulkUpdateProcessRequestAsync(result.Id, User);
-                        viewModel.WasSuccessful = apiResponse.Success;
+                        await viewModel.BulkFile.CopyToAsync(stream);
+                    }
 
-                        if (apiResponse.HasErrors)
-                        {
-                            ModelState.AddModelError("BulkFile", apiResponse.Errors[0].Message);
-                        }
+                    if (new FileInfo(fileName).Length > 1_000_000)
+                    {
+                        ModelState.AddModelError("BulkFile", "The file size is too large. Please use a file size smaller than 1MB");
                     }
                     else
                     {
-                        if (result.Errors?.Any() == true)
+                        var result = await _governorsWriteService.BulkUpdateValidateAsync(fileName, User);
+                        if (result.Success.GetValueOrDefault())
                         {
-                            ModelState.AddModelError("BulkFile", result.Errors[0].Message);
+                            var apiResponse = await _governorsWriteService.BulkUpdateProcessRequestAsync(result.Id, User);
+                            viewModel.WasSuccessful = apiResponse.Success;
+
+                            if (apiResponse.HasErrors)
+                            {
+                                ModelState.AddModelError("BulkFile", apiResponse.Errors[0].Message);
+                            }
                         }
                         else
                         {
-                            ModelState.AddModelError("error-log", "Please download the error log to correct your data before resubmitting");
-                            viewModel.ErrorLogDownload = result.ErrorLogFile;
+                            if (result.Errors?.Any() == true)
+                            {
+                                ModelState.AddModelError("BulkFile", result.Errors[0].Message);
+                            }
+                            else
+                            {
+                                ModelState.AddModelError("error-log", "Please download the error log to correct your data before resubmitting");
+                                viewModel.ErrorLogDownload = result.ErrorLogFile;
+                            }
                         }
                     }
-
+                }
+                finally
+                {
                     System.IO.File.Delete(fileName);
                 }
             }
