@@ -1,0 +1,103 @@
+Analyse this entire codebase with the goal of preparing it for containerisation and deployment in Azure App Services.
+
+Produce a detailed technical report covering:
+
+1. Application Discovery
+Identify the application type (e.g. .NET, Node.js, Java, Python, Go, PHP, mixed stack).
+Identify all entry points and startup processes.
+Determine how the application is currently built, configured, and run.
+Identify any background services, scheduled jobs, workers, or daemon processes.
+2. Dependencies
+List all application dependencies.
+Identify external services the application depends on:
+Databases
+Message queues
+Caches
+Storage accounts
+Third-party APIs
+Identity providers
+Classify each dependency as:
+Required inside the container
+External infrastructure dependency
+3. Configuration Analysis
+Identify all configuration sources:
+Environment variables
+Configuration files
+Secrets
+Command-line arguments
+Identify any hardcoded values that should be externalised.
+Recommend a twelve-factor-app compliant configuration model.
+4. Container Readiness Assessment
+Identify anything that may prevent successful containerisation, including:
+Local filesystem dependencies
+Assumptions about persistence
+Use of local temp storage
+Shared network drives
+Windows-specific dependencies
+Interactive processes
+Dependencies on services installed directly on the host
+Highlight any anti-patterns for containers.
+5. Build Process Analysis
+Determine the correct container build process.
+Recommend a multi-stage Docker build.
+Identify opportunities to reduce image size.
+Identify build artifacts that should not be included in the runtime image.
+6. Runtime Requirements
+Estimate:
+CPU requirements
+Memory requirements
+Storage requirements
+Recommend Kubernetes resource requests and limits.
+Identify health check endpoints suitable for:
+Liveness probes
+Readiness probes
+Startup probes
+7. Security Assessment
+Identify:
+Secrets in source code
+Credentials
+Certificates
+Connection strings
+Recommend:
+Azure Key Vault integration
+Non-root container execution
+Image hardening measures
+8. Networking Assessment
+Identify:
+Ports exposed
+Inbound dependencies
+Outbound dependencies
+Recommend:
+Service configuration
+Ingress configuration
+Network policies
+
+
+Provide:
+
+Containerisation Readiness Score
+
+Score from 1-10 with justification.
+
+Risks and Blockers
+
+List all blockers preventing containerisation.
+
+Recommended Dockerfile
+
+Produce a complete production-ready Dockerfile.
+
+Recommended .dockerignore
+
+Produce a complete .dockerignore file.
+
+
+Produce a step-by-step migration plan showing:
+
+Work required before containerisation
+Container build implementation
+Local testing approach
+CI/CD pipeline changes
+Production rollout considerations
+
+Where assumptions are made, clearly state them and provide the evidence from the codebase that led to each conclusion.
