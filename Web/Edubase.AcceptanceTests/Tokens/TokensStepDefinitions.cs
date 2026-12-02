@@ -11,9 +11,12 @@ namespace Edubase.AcceptanceTests
 {
     [Binding]
     [Scope(Feature = "Tokens")]
-    public class TokensStepDefinitions
+    internal class TokensStepDefinitions
     {
         private readonly ScenarioContext scenarioContext;
+        private readonly IUsers users;
+        private readonly Settings settings;
+        private User? user;
         private IPlaywright? playwright;
         private IBrowser? browser;
         private IBrowserContext? context;
@@ -27,27 +30,17 @@ namespace Edubase.AcceptanceTests
 
         private IPage Page => page ?? throw new InvalidOperationException("The Tokens browser has not been started.");
 
-        public TokensStepDefinitions(ScenarioContext scenarioContext)
+        public TokensStepDefinitions(ScenarioContext scenarioContext, IUsers users, Settings settings)
         {
             this.scenarioContext = scenarioContext;
+            this.users = users;
+            this.settings = settings;
         }
 
         [BeforeScenario]
         public async Task StartBrowser()
         {
-            var settings = Settings.CreateFromXml(Path.Join("Configuration", "acceptance.tests.config.alwaysignore"));
-            if (settings.Environment.ToLowerInvariant() is not ("dev" or "test" or "sandbox1" or "sandbox2"))
-                throw new InvalidOperationException("Tokens browser tests must only run against dev, test or sandbox environments.");
-
-            var user = await new UsersFromHardCodedValues(settings.Environment).GetBackOfficeUser();
-            var nameId = Environment.GetEnvironmentVariable("GIAS_TOKENS_NAME_ID");
-            var userId = Environment.GetEnvironmentVariable("GIAS_TOKENS_USER_ID");
-            if (nameId != null || userId != null)
-            {
-                ArgumentException.ThrowIfNullOrWhiteSpace(nameId);
-                ArgumentException.ThrowIfNullOrWhiteSpace(userId);
-                user = new User { NameId = nameId, AttributeStatementValue = userId };
-            }
+            user = await users.GetBackOfficeUser();
 
             playwright = await Playwright.CreateAsync();
             browser = await playwright.Chromium.LaunchAsync(new BrowserTypeLaunchOptions

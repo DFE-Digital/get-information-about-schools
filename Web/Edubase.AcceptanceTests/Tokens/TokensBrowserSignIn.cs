@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.RegularExpressions;
 using System.Web;
 using Edubase.AcceptanceTests.Configuration;
 using Edubase.AcceptanceTests.SigninAuthorities;
@@ -25,9 +26,17 @@ namespace Edubase.AcceptanceTests.Tokens
                 return;
 
             // Only the local identity provider is simulated; GIAS receives a real browser SAML POST.
-            await page.RouteAsync("http://localhost/local-signin?**", async route =>
+            // Chromium does not route the redirect to the local identity provider, so the login response is inspected instead.
+            await page.Context.RouteAsync(new Regex(@"/Account/Login(\?|$)"), async route =>
             {
-                var query = HttpUtility.ParseQueryString(new Uri(route.Request.Url).Query);
+                var loginResponse = await route.FetchAsync(new RouteFetchOptions { MaxRedirects = 0 });
+                if (!loginResponse.Headers.TryGetValue("location", out var location) || !location.StartsWith("http://localhost/local-signin", StringComparison.Ordinal))
+                {
+                    await route.FulfillAsync(new RouteFulfillOptions { Response = loginResponse });
+                    return;
+                }
+
+                var query = HttpUtility.ParseQueryString(new Uri(location).Query);
                 var request = query["SAMLRequest"] ?? throw new InvalidOperationException("The local sign-in redirect contains no SAML request.");
                 var relayState = query["RelayState"] ?? throw new InvalidOperationException("The local sign-in redirect contains no relay state.");
                 var acs = new Uri(new Uri(settings.GiasFrontEnd.BaseAddress), "/Saml2/Acs");
