@@ -8,7 +8,7 @@ namespace Edubase.AcceptanceTests.Users
     {
         private readonly AcceptanceTestsDbContext dbContext;
         private readonly IAcceptanceTestLogger logger;
-        private static readonly ConcurrentDictionary<decimal, byte> backOfficeUsers = new();
+        private static readonly ConcurrentDictionary<decimal, byte> backOfficeUsersInUse = new();
 
         internal UsersInSqlServer(AcceptanceTestsDbContext dbContext, IAcceptanceTestLogger logger)
         {
@@ -18,9 +18,16 @@ namespace Edubase.AcceptanceTests.Users
 
         public async Task<User> GetBackOfficeUser()
         {
-            foreach (var systemUser in dbContext.SystemUsers.Where(user => user.enabled == 1 && user.wsEnabled == 1))
+            var backOfficeUsers =
+                from user in dbContext.SystemUsers
+                join userGroup in dbContext.UserGroups on user.UserGroupCode equals userGroup.code
+                where userGroup.role == "ROLE_BACKOFFICE" &&
+                      user.enabled == 1 && user.wsEnabled == 1
+                select user;
+
+            foreach (var systemUser in backOfficeUsers)
             {
-                if (backOfficeUsers.TryAdd(systemUser.saUserId, 0))
+                if (backOfficeUsersInUse.TryAdd(systemUser.saUserId, 0))
                 {
                     logger.LogInformation($"Reserved back-office user {systemUser.saUserId} for testing purposes.");
 
@@ -37,7 +44,7 @@ namespace Edubase.AcceptanceTests.Users
                 user.AttributeStatementValue,
                 CultureInfo.InvariantCulture);
 
-            if (!backOfficeUsers.TryRemove(userId, out _))
+            if (!backOfficeUsersInUse.TryRemove(userId, out _))
             {
                 throw new InvalidOperationException($"Back-office user {userId} was not reserved.");
             }

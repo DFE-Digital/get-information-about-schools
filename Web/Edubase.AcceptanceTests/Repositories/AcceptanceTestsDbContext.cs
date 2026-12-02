@@ -12,6 +12,7 @@ namespace Edubase.AcceptanceTests.Repositories
 
         public DbSet<FrontEndUserPreference> UserPreferences => Set<FrontEndUserPreference>();
         public DbSet<DboSystemUser> SystemUsers => Set<DboSystemUser>();
+        public DbSet<DboUserGroup> UserGroups => Set<DboUserGroup>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -34,6 +35,13 @@ namespace Edubase.AcceptanceTests.Repositories
                 entity.Property(user => user.URN).HasColumnName("URN");
                 entity.Property(user => user.UID).HasColumnName("UID");
                 entity.Property(user => user.LocalAuthority).HasColumnName("LocalAuthority");
+            });
+            modelBuilder.Entity<DboUserGroup>(entity =>
+            {
+                entity.ToTable("UserGroup", "dbo");
+                entity.HasKey(group => group.code);
+                entity.Property(group => group.code).HasColumnName("code");
+                entity.Property(group => group.role).HasColumnName("role");
             });
         }
     }
