@@ -1,16 +1,23 @@
-using System.Net;
-using System.Text.RegularExpressions;
-using System.Web;
 using Edubase.AcceptanceTests.Configuration;
-using Edubase.AcceptanceTests.SigninAuthorities;
 using Edubase.AcceptanceTests.Users;
 using Microsoft.Playwright;
 using static Microsoft.Playwright.Assertions;
 
 namespace Edubase.AcceptanceTests.Tokens
 {
+    /// <summary>
+    /// Signs the test user in to GIAS through the browser. There are two modes, chosen by
+    /// <see cref="Settings.UseLocalSignIn"/>:
+    /// <list type="bullet">
+    /// <item>Local: a <see cref="LocalSignInRoute"/> simulates the identity provider and the test just clicks "Sign in".</item>
+    /// <item>Remote: the real identity-provider simulator page is driven by filling in its SAML assertion form.</item>
+    /// </list>
+    /// </summary>
     internal sealed class TokensBrowserSignIn
     {
+        private const string Audience = "http://edubase.gov";
+        private static readonly string[] AttributeTypes = { "http://www.edubase.gov.uk/SAUserId", "urn:oid:2.5.4.45" };
+
         private readonly Settings settings;
         private readonly User user;
 
@@ -20,69 +27,67 @@ namespace Edubase.AcceptanceTests.Tokens
             this.user = user;
         }
 
+        /// <summary>Call once before any navigation. Does nothing unless local sign-in is in use.</summary>
         internal async Task ConfigureAsync(IPage page)
         {
-            if (!settings.UseLocalSignIn)
-                return;
-
-            // Only the local identity provider is simulated; GIAS receives a real browser SAML POST.
-            // Chromium does not route the redirect to the local identity provider, so the login response is inspected instead.
-            await page.Context.RouteAsync(new Regex(@"/Account/Login(\?|$)"), async route =>
-            {
-                var loginResponse = await route.FetchAsync(new RouteFetchOptions { MaxRedirects = 0 });
-                if (!loginResponse.Headers.TryGetValue("location", out var location) || !location.StartsWith("http://localhost/local-signin", StringComparison.Ordinal))
-                {
-                    await route.FulfillAsync(new RouteFulfillOptions { Response = loginResponse });
-                    return;
-                }
-
-                var query = HttpUtility.ParseQueryString(new Uri(location).Query);
-                var request = query["SAMLRequest"] ?? throw new InvalidOperationException("The local sign-in redirect contains no SAML request.");
-                var relayState = query["RelayState"] ?? throw new InvalidOperationException("The local sign-in redirect contains no relay state.");
-                var acs = new Uri(new Uri(settings.GiasFrontEnd.BaseAddress), "/Saml2/Acs");
-
-                // Reuse the existing signer without sending any HttpClient requests.
-                using var signingClient = new HttpClient { BaseAddress = new Uri(settings.GiasFrontEnd.BaseAddress) };
-                var signer = new SigninSimulatorOnLocalMachine(signingClient);
-                var response = signer.CreateSamlResponse(user, request, acs);
-                await route.FulfillAsync(new RouteFulfillOptions
-                {
-                    ContentType = "text/html",
-                    Body = $"<html><body><h1>Local sign-in simulator</h1><form method='post' action='{WebUtility.HtmlEncode(acs.AbsoluteUri)}'>" +
-                           $"<input type='hidden' name='SAMLResponse' value='{WebUtility.HtmlEncode(response)}'>" +
-                           $"<input type='hidden' name='RelayState' value='{WebUtility.HtmlEncode(relayState)}'>" +
-                           "<button type='submit'>Sign in</button></form></body></html>"
-                });
-            });
+            if (settings.UseLocalSignIn)
+                await new LocalSignInRoute(settings, user).InstallAsync(page);
         }
 
+        /// <summary>Performs the full sign-in and waits until GIAS shows the "Sign out" link.</summary>
         internal async Task SignInAsync(IPage page)
         {
             await page.GetByRole(AriaRole.Link, new() { Name = "Sign in", Exact = true }).ClickAsync();
+
             if (settings.UseLocalSignIn)
-            {
-                await page.GetByRole(AriaRole.Button, new() { Name = "Sign in", Exact = true }).ClickAsync();
-            }
+                await SubmitLocalSignInFormAsync(page);
             else
+                await CompleteSimulatorFormAsync(page);
+
+            await Expect(page.GetByRole(AriaRole.Link, new() { Name = "Sign out", Exact = true }))
+                .ToBeVisibleAsync(new() { Timeout = 60_000 });
+        }
+
+        // The page served by LocalSignInRoute has a single "Sign in" button that posts the SAML response.
+        private static Task SubmitLocalSignInFormAsync(IPage page) =>
+            page.GetByRole(AriaRole.Button, new() { Name = "Sign in", Exact = true }).ClickAsync();
+
+        private async Task CompleteSimulatorFormAsync(IPage page)
+        {
+            await Expect(page.Locator("#login")).ToBeVisibleAsync();
+            await page.GetByRole(AriaRole.Link, new() { Name = "Show details", Exact = true }).ClickAsync();
+
+            await page.Locator("#AssertionModel_NameId").FillAsync(user.NameId);
+            await page.Locator("#AssertionModel_AssertionConsumerServiceUrl").FillAsync(AssertionConsumerServiceUrl());
+            await page.Locator("#AssertionModel_Audience").FillAsync(Audience);
+            await page.Locator("#binding_post").CheckAsync();
+
+            await RemoveDefaultAttributesAsync(page);
+            await AddUserAttributesAsync(page);
+
+            await page.Locator("#login").ClickAsync();
+        }
+
+        private string AssertionConsumerServiceUrl() =>
+            new Uri(new Uri(settings.GiasFrontEnd.BaseAddress), "/Saml2/Acs").AbsoluteUri;
+
+        // The simulator pre-populates attribute rows; clear them so only the ones we add are sent.
+        private static async Task RemoveDefaultAttributesAsync(IPage page)
+        {
+            while (await page.Locator(".attribute-row").CountAsync() > 0)
+                await page.Locator(".attribute-row .remove-attribute").First.ClickAsync();
+        }
+
+        // Each attribute type carries the same value: the identifier GIAS uses to look the user up.
+        private async Task AddUserAttributesAsync(IPage page)
+        {
+            foreach (var type in AttributeTypes)
             {
-                await Expect(page.Locator("#login")).ToBeVisibleAsync();
-                await page.GetByRole(AriaRole.Link, new() { Name = "Show details", Exact = true }).ClickAsync();
-                await page.Locator("#AssertionModel_NameId").FillAsync(user.NameId);
-                await page.Locator("#AssertionModel_AssertionConsumerServiceUrl").FillAsync(new Uri(new Uri(settings.GiasFrontEnd.BaseAddress), "/Saml2/Acs").AbsoluteUri);
-                await page.Locator("#AssertionModel_Audience").FillAsync("http://edubase.gov");
-                await page.Locator("#binding_post").CheckAsync();
-                while (await page.Locator(".attribute-row").CountAsync() > 0)
-                    await page.Locator(".attribute-row .remove-attribute").First.ClickAsync();
-                foreach (var type in new[] { "http://www.edubase.gov.uk/SAUserId", "urn:oid:2.5.4.45" })
-                {
-                    await page.GetByRole(AriaRole.Button, new() { Name = "Add attribute", Exact = true }).ClickAsync();
-                    var row = page.Locator(".attribute-row").Last;
-                    await row.Locator("input.attribute-type").FillAsync(type);
-                    await row.Locator("input.attribute-value").FillAsync(user.AttributeStatementValue);
-                }
-                await page.Locator("#login").ClickAsync();
+                await page.GetByRole(AriaRole.Button, new() { Name = "Add attribute", Exact = true }).ClickAsync();
+                var row = page.Locator(".attribute-row").Last;
+                await row.Locator("input.attribute-type").FillAsync(type);
+                await row.Locator("input.attribute-value").FillAsync(user.AttributeStatementValue);
             }
-            await Expect(page.GetByRole(AriaRole.Link, new() { Name = "Sign out", Exact = true })).ToBeVisibleAsync(new() { Timeout = 60_000 });
         }
     }
 }
