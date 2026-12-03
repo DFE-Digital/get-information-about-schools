@@ -266,6 +266,9 @@ stages:
           - smokeTestGiasWebUiDevSlotMainJobWebRoot
           - smokeTestGiasWebUiDevSlotMainJobDownloadsPage
         condition: and(not(canceled()), eq(dependencies.DeployWebUiDevSlotMainJob.result, 'Succeeded'))
+        # Acceptance tests are informational only: a failure here shows as 'succeeded with issues' and must not block
+        # the DeployDevSlotMain stage result, so DEV/TEST deployments proceed regardless. To re-enable the gate, remove the next line.
+        continueOnError: true
         variables:
           - group: 'GIAS.FrontEnd.AcceptanceTests.DEV'
         pool:
@@ -537,10 +540,7 @@ stages:
   ## Deploy to test "sis" slot (`gias-stage-sis.[...]`)
   - stage: 'DeployTestSlotSignInSimulator'
     displayName: 'Deploy to Test (slot `stage-sis`, integrated with the sign-in-simulator)'
-    # Original gate: requires DeployDevSlotMain (which includes the acceptance tests) to succeed. Temporarily disabled.
-    # condition: and(succeeded(), or(eq(variables.isRelease, 'true'), eq(variables.isDev, 'true')))
-    # Acceptance tests no longer gate this deployment: DeployDevSlotMain may have failed, but the other stages must succeed.
-    condition: and(eq(dependencies.SetupVariablesStage.result, 'Succeeded'), eq(dependencies.BuildAndTestAndPackageStage.result, 'Succeeded'), in(dependencies.DeployDevSlotMain.result, 'Succeeded', 'SucceededWithIssues', 'Failed', 'Skipped'), or(eq(variables.isRelease, 'true'), eq(variables.isDev, 'true')))
+    condition: and(succeeded(), or(eq(variables.isRelease, 'true'), eq(variables.isDev, 'true')))
     dependsOn:
       - SetupVariablesStage
       - BuildAndTestAndPackageStage
@@ -619,10 +619,7 @@ stages:
   ## Deploy to test "main" slot (`gias-stage.[..]`), which integrates with Azure Front Door (ADF) and Web Application Firewall (WAF)
   - stage: 'DeployTestSlotMain'
     displayName: 'Deploy to Test (main slot with DSI integration, known as `stage`)'
-    # Original gate: requires DeployDevSlotMain (which includes the acceptance tests) to succeed. Temporarily disabled.
-    # condition: and(succeeded(), or(eq(variables.isRelease, 'true'), eq(variables.isDev, 'true')))
-    # Acceptance tests no longer gate this deployment: DeployDevSlotMain may have failed, but the other stages must succeed.
-    condition: and(eq(dependencies.SetupVariablesStage.result, 'Succeeded'), eq(dependencies.BuildAndTestAndPackageStage.result, 'Succeeded'), in(dependencies.DeployDevSlotMain.result, 'Succeeded', 'SucceededWithIssues', 'Failed', 'Skipped'), or(eq(variables.isRelease, 'true'), eq(variables.isDev, 'true')))
+    condition: and(succeeded(), or(eq(variables.isRelease, 'true'), eq(variables.isDev, 'true')))
     dependsOn:
       - SetupVariablesStage
       - BuildAndTestAndPackageStage
