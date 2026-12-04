@@ -14,7 +14,7 @@ on:
 
 jobs:
   build_and_test:
-    runs-on: windows-latest
+    runs-on: windows-2025
     env:
       DOTNET_VERSION: '6.0.x'
 

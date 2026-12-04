@@ -4,7 +4,7 @@
   - name: enabled
     default: 'true'
   - name: vmImage
-    default: 'windows-latest'  ## Uses .NET Framework, therefore must use Windows runner
+    default: 'windows-2025'  ## Uses .NET Framework, therefore must use Windows runner
 
   # Naming settings
   - name: thisJobName

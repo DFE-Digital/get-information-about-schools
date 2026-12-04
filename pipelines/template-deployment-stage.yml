@@ -4,7 +4,7 @@
   - name: enabled
     default: 'true'
   - name: vmImage
-    default: 'windows-latest'
+    default: 'windows-2025'
 
   # Naming settings
   - name: thisJobName
