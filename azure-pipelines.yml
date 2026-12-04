@@ -17,7 +17,7 @@ trigger:
 
 
 pool:
-  vmImage: 'windows-latest'
+  vmImage: 'windows-2025'
 
 variables:
   solution: '**/*.sln'
@@ -95,7 +95,7 @@ stages:
       - template: 'pipelines/template-build-and-test.yml'
         parameters:
           enabled: 'true'
-          vmImage: 'windows-latest'   ## Uses .NET Framework, therefore must use Windows runner
+          vmImage: 'windows-2025'   ## Uses .NET Framework, therefore must use Windows runner
           thisJobName: 'BuildTestAndPackageJob'
           version: $(version)
           artifactReference: 'BuiltAndPackagedWebUiZip'
@@ -136,7 +136,7 @@ stages:
       # - template: 'pipelines/template-deployment-stage.yml'
         # parameters:
           # enabled: 'true'
-          # vmImage: 'windows-latest'
+          # vmImage: 'windows-2025'
           # thisJobName: 'DeployWebUiDevSlotDevJob'
           # keyVaultServiceConnectionName: 'rg-t1dv-edubase'
           # keyVaultName: 'kv-t1dv-edubase'
@@ -214,7 +214,7 @@ stages:
       - template: 'pipelines/template-deployment-stage.yml'
         parameters:
           enabled: 'true'
-          vmImage: 'windows-latest'
+          vmImage: 'windows-2025'
           thisJobName: 'DeployWebUiDevSlotMainJob'
           keyVaultServiceConnectionName: 'rg-t1dv-edubase'
           keyVaultName: 'kv-t1dv-edubase'
@@ -294,7 +294,7 @@ stages:
       - template: 'pipelines/template-deployment-stage.yml'
         parameters:
           enabled: 'true'
-          vmImage: 'windows-latest'
+          vmImage: 'windows-2025'
           thisJobName: 'DeployWebUiDevSandbox1Job'
           keyVaultServiceConnectionName: 'rg-t1dv-edubase'
           keyVaultName: 'kv-t1dv-edubase'
@@ -372,7 +372,7 @@ stages:
     - template: 'pipelines/template-deployment-stage.yml'
       parameters:
         enabled: 'true'
-        vmImage: 'windows-latest'
+        vmImage: 'windows-2025'
         thisJobName: 'DeployWebUiDevSandbox2Job'
         keyVaultServiceConnectionName: 'rg-t1dv-edubase'
         keyVaultName: 'kv-t1dv-edubase'
@@ -447,7 +447,7 @@ stages:
       # - template: 'pipelines/template-deployment-stage.yml'
         # parameters:
           # enabled: 'true'
-          # vmImage: 'windows-latest'
+          # vmImage: 'windows-2025'
           # thisJobName: 'DeployWebUiDevSandboxHoldingJob'
           # keyVaultServiceConnectionName: 'rg-t1dv-edubase'
           # keyVaultName: 'kv-t1dv-edubase'
@@ -526,7 +526,7 @@ stages:
       - template: 'pipelines/template-deployment-stage.yml'
         parameters:
           enabled: 'true'
-          vmImage: 'windows-latest'
+          vmImage: 'windows-2025'
           thisJobName: 'DeployWebUiTestSlotSignInSimulatorJob'
           keyVaultServiceConnectionName: 'rg-t1te-edubase'
           keyVaultName: 'kv-t1te-edubase01'
@@ -605,7 +605,7 @@ stages:
       - template: 'pipelines/template-deployment-stage.yml'
         parameters:
           enabled: 'true'
-          vmImage: 'windows-latest'
+          vmImage: 'windows-2025'
           thisJobName: 'DeployWebUiTestSlotMainJob'
           keyVaultServiceConnectionName: 'rg-t1te-edubase'
           keyVaultName: 'kv-t1te-edubase01'
@@ -685,7 +685,7 @@ stages:
       - template: 'pipelines/template-deployment-stage.yml'
         parameters:
           enabled: 'true'
-          vmImage: 'windows-latest'
+          vmImage: 'windows-2025'
           thisJobName: 'DeployWebUiPreProductionSlotMainJob'
           keyVaultServiceConnectionName: 'rg-t1pp-edubase'
           keyVaultName: 'kv-t1pp-edubase01'
@@ -768,7 +768,7 @@ stages:
       - template: 'pipelines/template-deployment-stage.yml'
         parameters:
           enabled: 'true'
-          vmImage: 'windows-latest'
+          vmImage: 'windows-2025'
           thisJobName: 'DeployWebUiProductionSlotLcsJob'
           keyVaultServiceConnectionName: 'rg-t1pr-edubase'
           keyVaultName: 'kv-t1pr-edubase01'                                         ## Note change of naming convention from lower environments
