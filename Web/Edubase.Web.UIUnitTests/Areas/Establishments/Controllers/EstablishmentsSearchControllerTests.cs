@@ -684,10 +684,9 @@ namespace Edubase.Web.UI.Areas.Establishments.Controllers.UnitTests
             subject.ControllerContext = new ControllerContext { HttpContext = context, RouteData = new RouteData() };
             subject.Url = mockUrlHelper.Object;
             var viewModel = new EstablishmentSearchDownloadViewModel() { Dataset = eDataSet.Full, FileFormat = Edubase.Services.Enums.eFileFormat.XLSX };
-            var result = await subject.PrepareDownload(viewModel) as RedirectToRouteResult;
+            var result = Assert.IsType<RedirectToActionResult>(await subject.PrepareDownload(viewModel));
 
-            Assert.NotNull(result);
-            Assert.Equal("Download", result.RouteValues["action"]);
+            Assert.Equal("Download", result.ActionName);
             Assert.Equal(guid, result.RouteValues["id"]);
         }
 
