@@ -95,7 +95,7 @@
         </div>
         @if (Model.ChangesSummary != null)
         {
-            Html.RenderPartial("Partials/_ConfirmChanges");
+            await Html.RenderPartialAsync("Partials/_ConfirmChanges");
 
             <div class="button-row">
                 @* <button class="govuk-button--secondary govuk-button" name="@nameof(Model.ActionSpecifier)" type="submit" value="@ViewModel.ASCancel">&laquo; Back</button> *@

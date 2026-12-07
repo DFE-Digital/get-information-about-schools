@@ -44,7 +44,7 @@
             }
             else
             {
-                <a href="@Model.CompaniesHouseUrl" target="_blank" rel="noopener noreferrer">
+                <a href="@SiteConfiguration["CompaniesHouseBaseUrl"]@Model.Group.CompaniesHouseNumber" target="_blank" rel="noopener noreferrer">
                     @Model.Group.CompaniesHouseNumber
                     <text>(opens in new tab)</text>
                 </a>

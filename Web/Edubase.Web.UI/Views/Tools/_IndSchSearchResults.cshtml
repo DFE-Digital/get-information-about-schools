@@ -1,4 +1,4 @@
-﻿@using Edubase.Services.Domain
+@using Edubase.Services.Domain
 @model IndSchoolsSearchViewModel
 
 
@@ -7,7 +7,7 @@
 
 
             <div class="top-pagination">
-                @Html.Partial("_GenericPaginationV2", Model.Results)
+                @await Html.PartialAsync("_GenericPaginationV2", Model.Results)
             </div>
 
             <span id='list-count' class="hidden">@Model.Results.Count</span>
@@ -42,9 +42,9 @@
             </table>
 
             <div class="lower-pagination push--bottom">
-                @Html.Partial("_GenericPaginationV2", Model.Results)
+                @await Html.PartialAsync("_GenericPaginationV2", Model.Results)
             </div>
-            @helpers.BackToTopLink()
+            @Helpers.BackToTopLink()
         }
         else
         {

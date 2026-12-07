@@ -16,7 +16,8 @@
 }
 
 
-@helper SortHeader(Dictionary<string, string> headerDictionary)
+@{
+void SortHeader(Dictionary<string, string> headerDictionary)
 {
     <text>
         @foreach (var hd in headerDictionary)
@@ -43,6 +44,7 @@
         }
     </text>
 }
+}
 
 <table class="govuk-table gias-table approval-changes sortable-table" id="changes-table-nojs">
     <caption class="govuk-visually-hidden">Manage change requests</caption>
@@ -51,7 +53,7 @@
         <th class="cell-checkbox govuk-table__header">
             <span class="govuk-visually-hidden">Checkbox</span>
         </th>
-        @SortHeader(sortTypes)
+        @{ SortHeader(sortTypes); }
     </tr>
     </thead>
 

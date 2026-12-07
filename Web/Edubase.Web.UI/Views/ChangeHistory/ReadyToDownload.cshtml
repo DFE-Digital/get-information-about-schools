@@ -64,7 +64,7 @@
                 </ul>
 
                 <p>
-                    @{ var backLinkQuery = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(Context.Request.QueryString.Value ?? string.Empty); backLinkQuery.Remove(nameof(Model.Item2.DownloadFormat)); var backLinkValue = Microsoft.AspNetCore.Http.Extensions.QueryString.Create(backLinkQuery).Value; }
+                    @{ var backLinkQuery = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(Context.Request.QueryString.Value ?? string.Empty); backLinkQuery.Remove(nameof(Model.Item2.DownloadFormat)); var backLinkValue = Microsoft.AspNetCore.Http.QueryString.Create(backLinkQuery).Value; }
                     <a class="govuk-button govuk-button--secondary" data-module="govuk-button" href="@(string.IsNullOrEmpty(backLinkValue) ? Url.RouteUrl("ChangeHistorySearch") : $"{Url.RouteUrl("ChangeHistorySearch")}?{backLinkValue.TrimStart('?')}")">&laquo; Go back</a>
                 </p>
             </div>

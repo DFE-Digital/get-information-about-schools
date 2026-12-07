@@ -1,7 +1,7 @@
 using System;
 using Xunit;
 using Edubase.Services.IntegrationEndPoints;
-using System.Configuration;
+using Edubase.Common.Config;
 using Polly.Timeout;
 using System.Diagnostics;
 using System.Net;
@@ -17,14 +17,14 @@ namespace Edubase.ServicesUnitTests.IntegrationEndPoints
         [Fact]
         public void CreateRetryPolicy_ReturnsNoOpPolicy_WhenNullIntervalsPassedIn()
         {
-            var policy = PollyUtil.CreateRetryPolicy(null, "");
+            var policy = PollyUtil.CreateRetryPolicy(null, "", new DictionaryApplicationConfiguration());
             Assert.IsAssignableFrom<IAsyncPolicy<HttpResponseMessage>>(policy);
         }
 
         [Fact]
         public void CreateRetryPolicy_ReturnsNoOpPolicy_WhenEmptyIntervalsPassedIn()
         {
-            var policy = PollyUtil.CreateRetryPolicy(new TimeSpan[0], "");
+            var policy = PollyUtil.CreateRetryPolicy(new TimeSpan[0], "", new DictionaryApplicationConfiguration());
             Assert.IsAssignableFrom<IAsyncPolicy<HttpResponseMessage>>(policy);
         }
 
@@ -34,7 +34,7 @@ namespace Edubase.ServicesUnitTests.IntegrationEndPoints
             var retryIntervals = new[] { TimeSpan.FromSeconds(1) };
             var settingsKey = "AzureMapService_Timeout";
 
-            var policy = PollyUtil.CreateRetryPolicy(retryIntervals, settingsKey);
+            var policy = PollyUtil.CreateRetryPolicy(retryIntervals, settingsKey, new DictionaryApplicationConfiguration());
 
             Assert.NotNull(policy);
             Assert.IsAssignableFrom<IAsyncPolicy<HttpResponseMessage>>(policy);
@@ -46,9 +46,9 @@ namespace Edubase.ServicesUnitTests.IntegrationEndPoints
         public async Task CreateTimeoutPolicy_ShouldTriggerTimeout()
         {
             var validKey = "AzureMapService_Timeout";
-            ConfigurationManager.AppSettings[validKey] = "5";
+            var configuration = new DictionaryApplicationConfiguration { [validKey] = "5" };
 
-            var policy = PollyUtil.CreateTimeoutPolicy(validKey);
+            var policy = PollyUtil.CreateTimeoutPolicy(validKey, configuration);
 
             Func<CancellationToken, Task<HttpResponseMessage>> operation = async (ct) =>
             {
@@ -65,9 +65,9 @@ namespace Edubase.ServicesUnitTests.IntegrationEndPoints
         public async Task CreateRetryPolicy_DefaultsTo10Seconds()
         {
             var invalidKey = "InvalidAzureMapService_Timeout";
-            ConfigurationManager.AppSettings[invalidKey] = "invalid";
+            var configuration = new DictionaryApplicationConfiguration { [invalidKey] = "invalid" };
 
-            var policy = PollyUtil.CreateTimeoutPolicy(invalidKey);
+            var policy = PollyUtil.CreateTimeoutPolicy(invalidKey, configuration);
 
             var sw = Stopwatch.StartNew();
             Exception thrownException = null;
@@ -173,18 +173,24 @@ namespace Edubase.ServicesUnitTests.IntegrationEndPoints
         {
             var retryIntervals = new[] { TimeSpan.FromMilliseconds(10) };
             var settingsKey = "TestTimeoutSetting";
-            ConfigurationManager.AppSettings[settingsKey] = "1";
+            var configuration = new DictionaryApplicationConfiguration { [settingsKey] = "1" };
 
-            var policy = PollyUtil.CreateRetryPolicy(retryIntervals, settingsKey);
+            var policy = PollyUtil.CreateRetryPolicy(retryIntervals, settingsKey, configuration);
 
-            await Assert.ThrowsAsync<TimeoutRejectedException>(() => throw new TimeoutRejectedException());
+            var attempts = 0;
+            await Assert.ThrowsAsync<TimeoutRejectedException>(() => policy.ExecuteAsync(() =>
+            {
+                attempts++;
+                return Task.FromException<HttpResponseMessage>(new TimeoutRejectedException());
+            }));
+            Assert.Equal(2, attempts);
          }
 
         [Fact]
         public async Task CreateRetryPolicy_ShouldRetry_OnHttpRequestException()
         {
             var retryIntervals = new[] { TimeSpan.FromMilliseconds(10) };
-            var policy = PollyUtil.CreateRetryPolicy(retryIntervals, "TestTimeoutSetting");
+            var policy = PollyUtil.CreateRetryPolicy(retryIntervals, "TestTimeoutSetting", new DictionaryApplicationConfiguration());
 
             var attempts = 0;
 
@@ -201,9 +207,9 @@ namespace Edubase.ServicesUnitTests.IntegrationEndPoints
         [Fact]
         public async Task CreateRetryPolicy_ShouldThrowTimeoutRejectedException_WhenOperationExceedsTimeout()
         {
-            ConfigurationManager.AppSettings["TestTimeoutSetting"] = "1"; // 1 second
+            var configuration = new DictionaryApplicationConfiguration { ["TestTimeoutSetting"] = "1" };
             var retryIntervals = new[] { TimeSpan.FromMilliseconds(10) };
-            var policy = PollyUtil.CreateRetryPolicy(retryIntervals, "TestTimeoutSetting");
+            var policy = PollyUtil.CreateRetryPolicy(retryIntervals, "TestTimeoutSetting", configuration);
 
             await Assert.ThrowsAsync<TimeoutRejectedException>(() =>
                 policy.ExecuteAsync(async () =>
@@ -216,9 +222,9 @@ namespace Edubase.ServicesUnitTests.IntegrationEndPoints
         [Fact]
         public async Task CreateRetryPolicy_ShouldCancel_WhenUserCancellationRequested()
         {
-            ConfigurationManager.AppSettings["TestTimeoutSetting"] = "10";
+            var configuration = new DictionaryApplicationConfiguration { ["TestTimeoutSetting"] = "10" };
             var retryIntervals = new[] { TimeSpan.FromMilliseconds(10) };
-            var policy = PollyUtil.CreateRetryPolicy(retryIntervals, "TestTimeoutSetting");
+            var policy = PollyUtil.CreateRetryPolicy(retryIntervals, "TestTimeoutSetting", configuration);
 
             using (var cts = new CancellationTokenSource())
             {

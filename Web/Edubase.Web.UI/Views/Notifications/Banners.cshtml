@@ -94,7 +94,7 @@
         </div>
 
         {
-            Html.RenderPartial("_NotificationBannerPartial", banner, new ViewDataDictionary(this.ViewData) { { "bannerPreview", true } });
+            await Html.RenderPartialAsync("_NotificationBannerPartial", banner, new ViewDataDictionary(this.ViewData) { { "bannerPreview", true } });
         }
 
         <dl class="govuk-summary-list govuk-!-margin-top-4">

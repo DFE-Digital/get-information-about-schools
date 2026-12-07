@@ -73,7 +73,7 @@
         <dl class="govuk-summary-list gias-summary-top-border">
             @foreach (var template in Model.Templates)
             {
-                @RenderTemplate(template)
+                RenderTemplate(template);
             }
         </dl>
     </div>
@@ -81,7 +81,8 @@
 
 
 
-@helper RenderTemplate(NotificationTemplate template)
+@{
+void RenderTemplate(NotificationTemplate template)
 {
     <div class="govuk-summary-list__row">
         <dd class="govuk-summary-list__value">
@@ -94,6 +95,7 @@
             </div>
         </dd>
     </div>
+}
 }
 
 

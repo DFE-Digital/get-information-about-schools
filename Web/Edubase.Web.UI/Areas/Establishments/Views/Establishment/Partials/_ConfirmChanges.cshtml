@@ -27,7 +27,7 @@
         </div>
     </div>
 }
-@Html.Partial("_ValidationSummary", ViewData.ModelState)
+@await Html.PartialAsync("_ValidationSummary", ViewData.ModelState)
 <div class="govuk-grid-row">
     <div class="govuk-grid-column-full">
         <button type="submit" class="govuk-back-link gias-back-link--button" name="@nameof(Model.ActionSpecifier)"

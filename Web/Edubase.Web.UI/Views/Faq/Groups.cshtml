@@ -73,7 +73,7 @@
         <dl class="govuk-summary-list gias-summary-top-border">
             @foreach (var template in Model.Groups)
             {
-                @RenderTemplate(template)
+                RenderTemplate(template);
             }
         </dl>
     </div>
@@ -81,7 +81,8 @@
 
 
 
-@helper RenderTemplate(FaqGroup template)
+@{
+void RenderTemplate(FaqGroup template)
 {
     <div class="govuk-summary-list__row">
         <dd class="govuk-summary-list__value">
@@ -96,6 +97,7 @@
             </div>
         </dd>
     </div>
+}
 }
 
 

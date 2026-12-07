@@ -8,7 +8,7 @@
 
 @{
     // Preserve the existing return URL semantics without relying on MVC request-context helpers.
-    var currentUrl = $"{Context.Request.Scheme}://{Context.Request.Host}{Context.Request.PathBase}{Context.Request.Path}{Context.Request.QueryString}";
+    var currentPathAndQuery = $"{Context.Request.PathBase.ToUriComponent()}{Context.Request.Path.ToUriComponent()}{Context.Request.QueryString}";
 }
 
 <div class="govuk-grid-row">
@@ -105,7 +105,7 @@
                         This is for establishment users only and local authority and group users where applicable. Please sign into your DfE Sign-in (DSI) account to make any updates
                     </p>
                     <p>
-                        @Html.ActionLink("DfE Sign-in", "LogIn", "Account", new { area = "", returnUrl = currentUrl.PathAndQuery }, new { rel = "nofollow" })
+                        @Html.ActionLink("DfE Sign-in", "LogIn", "Account", new { area = "", returnUrl = currentPathAndQuery }, new { rel = "nofollow" })
                     </p>
                 </div>
             </div>
@@ -126,12 +126,12 @@
             <div class="govuk-grid-column-one-half @groupSpacing">
                 <ul class="govuk-list">
                     <li>
-                        <h3 class="govuk-heading-m">@Model.FscpdServiceName</h3>
+                        <h3 class="govuk-heading-m">@SiteConfiguration["FscpdServiceName"]</h3>
                         <p>
                             Search and compare performance information about schools and further education colleges in England
                         </p>
                         <p>
-                            <a href="@(Model.FscpdHomepage)?utm_source=gias&amp;utm_medium=referral&amp;utm_campaign=homepage" target="_blank" rel="noreferrer noopener">
+                            <a href="@(SiteConfiguration["FscpdHomeUrl"])?utm_source=gias&amp;utm_medium=referral&amp;utm_campaign=homepage" target="_blank" rel="noreferrer noopener">
                                 Search
                                 (opens in new tab)
                             </a>
@@ -147,7 +147,7 @@
                             Search and compare financial data about schools and academy trusts in England
                         </p>
                         <p>
-                            <a href="@(Model.FinancialBenchmarkingHomepage)?utm_source=gias&amp;utm_medium=referral&amp;utm_campaign=homepage" target="_blank" rel="noreferrer noopener">
+                            <a href="@(SiteConfiguration["FinancialBenchmarkingURL"])?utm_source=gias&amp;utm_medium=referral&amp;utm_campaign=homepage" target="_blank" rel="noreferrer noopener">
                                 Search
                                 (opens in new tab)
                             </a>
@@ -261,6 +261,6 @@
 
 <div class="govuk-grid-row">
     <div class="govuk-grid-column-full">
-        @helpers.BackToTopLink()
+        @Helpers.BackToTopLink()
     </div>
 </div>

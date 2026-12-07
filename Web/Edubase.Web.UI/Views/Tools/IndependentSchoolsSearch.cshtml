@@ -23,7 +23,7 @@
 }
 
 
-@Html.Partial("_ValidationSummary", ViewData.ModelState)
+@await Html.PartialAsync("_ValidationSummary", ViewData.ModelState)
 
 <div class="independent-sigdates-search">
 

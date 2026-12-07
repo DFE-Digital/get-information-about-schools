@@ -42,7 +42,7 @@
     if (Model.Results.PageCount > 1)
     {
         <div class="top-pagination">
-            @Html.Partial("_GenericPaginationV2", Model.Results)
+            @await Html.PartialAsync("_GenericPaginationV2", Model.Results)
         </div>
     }
     <table class="govuk-table gias-table ">
@@ -95,9 +95,9 @@
     if (Model.Results.PageCount > 1)
     {
         <div class="lower-pagination push--bottom">
-            @Html.Partial("_GenericPaginationV2", Model.Results)
+            @await Html.PartialAsync("_GenericPaginationV2", Model.Results)
         </div>
-        @helpers.BackToTopLink()
+        @Helpers.BackToTopLink()
     }
 }
 else

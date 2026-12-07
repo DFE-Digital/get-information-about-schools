@@ -65,7 +65,7 @@
             Age range
             <a href="#help-text-age-range" class="help-icon modal-link">
                 <span class="govuk-visually-hidden">Help with age range field</span>
-                @helpers.DialogHiddenPrompt()
+                @Helpers.DialogHiddenPrompt()
             </a>
         </dt>
         <dd class="govuk-summary-list__value">
@@ -264,7 +264,7 @@
 
 @if (Model.ShowFscpd || Model.ShowFinancialBenchmarking)
 {
-    @Html.Partial("OtherServicesLinks", Model)
+    @await Html.PartialAsync("OtherServicesLinks", Model)
 }
 
 @if (Model.DisplayPolicy.InspectorateId)

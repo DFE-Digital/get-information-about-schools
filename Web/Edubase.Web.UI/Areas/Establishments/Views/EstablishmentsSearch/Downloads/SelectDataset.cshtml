@@ -1,5 +1,4 @@
 @using Edubase.Web.UI.Models.Search
-@using Microsoft.Ajax.Utilities
 @model EstablishmentSearchDownloadViewModel
 @{
     ViewBag.bodyClasses = " search-page";
@@ -12,7 +11,7 @@
 
 @section BreadCrumbs
 {
-    @if (Model.SearchQueryString.IsNullOrWhiteSpace() || Model.SearchSource == null)
+    @if (string.IsNullOrWhiteSpace(Model.SearchQueryString) || Model.SearchSource == null)
     {
         @Html.ActionLink("Search", "Index", "Search",
             new { area = "" }, new { @class = "govuk-back-link" })
@@ -126,13 +125,13 @@
                                 @Html.GiasRadioFor(m => m.Dataset, "core", "Core set of data", null, new { @checked = "checked", @class = "govuk-radios__input core-full", data_aria_controls = "core-additional" })
                             </div>
                             <div class="govuk-radios__conditional" id="core-additional">
-                                @DataOptions()
+                                @{ DataOptions(); }
                             </div>
                             <div class="govuk-radios__item">
                                 @Html.GiasRadioFor(m => m.Dataset, "full", "Full set of data", null, new { @class = "govuk-radios__input core-full", data_aria_controls = "full-additional" })
                             </div>
                             <div class="govuk-radios__conditional" id="full-additional">
-                                @DataOptions()
+                                @{ DataOptions(); }
                             </div>
                             <div class="govuk-radios__item">
                                 @Html.GiasRadioFor(m => m.Dataset, "custom", "Choose a specific set of data", null, new { @class = "govuk-radios__input  custom-fields" })
@@ -160,7 +159,8 @@
 </div>
 
 
-@helper DataOptions()
+@{
+void DataOptions()
 {
     <div class="govuk-form-group">
         <div class="govuk-checkboxes">
@@ -187,4 +187,5 @@
             @FormHelpers.GiasCheckbox("true", "IncludeLinks", "Links", null, new { id = "IncludeLinks", @class = "govuk-checkboxes__input" })
         </div>
     </div>
+}
 }

@@ -13,6 +13,7 @@ using Edubase.Web.UI.Filters;
 namespace Edubase.Web.UI.Areas.Governors.Controllers
 {
     [Route("Governors/SharedGovernor")]
+    [Microsoft.AspNetCore.Mvc.Area("Governors")]
     public class SharedGovernorController : Controller
     {
         private const string EstabSelectSharedGovernor = "~/Establishment/Edit/{establishmentUrn:int}/Governance/SelectSharedGovernor";

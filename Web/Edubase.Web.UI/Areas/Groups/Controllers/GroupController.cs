@@ -34,6 +34,7 @@ namespace Edubase.Web.UI.Areas.Groups.Controllers
     using GT = Services.Enums.eLookupGroupType;
 
     [Route("Groups/Group/{action=index}")]
+    [Microsoft.AspNetCore.Mvc.Area("Groups")]
     public class GroupController : Controller
     {
         private readonly ICompaniesHouseService _companiesHouseService;

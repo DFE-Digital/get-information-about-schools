@@ -11,6 +11,7 @@ using Edubase.Web.UI.Filters;
 namespace Edubase.Web.UI.Areas.Governors.Controllers
 {
     [Route("Governors/BulkUpdate/{action=index}"), MvcAuthorizeRoles(AuthorizedRoles.CanBulkUpdateGovernors)]
+    [Microsoft.AspNetCore.Mvc.Area("Governors")]
     public class GovernorsBulkUpdateController : Controller
     {
         readonly IGovernorsWriteService _governorsWriteService;

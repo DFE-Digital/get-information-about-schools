@@ -9,7 +9,6 @@ using System.Collections.Generic;
 using Edubase.Web.UI.Areas.Establishments.Models;
 using Edubase.Services.Core;
 using Edubase.Web.UI.Helpers;
-using System.Configuration;
 using System.Linq;
 using System.Threading.Tasks;
 using Edubase.Services.ExternalLookup;
@@ -233,7 +232,6 @@ namespace Edubase.Web.UI.Models
         public bool HighPriorityEstablishmentConfirmationPending => (Establishment?.UrgentConfirmationUpToDateRequired).GetValueOrDefault();
         public bool HighPriorityGovernanceConfirmationPending => (Establishment?.UrgentConfirmationUpToDateGovernanceRequired).GetValueOrDefault();
 
-        public string FscpdServiceName => ConfigurationManager.AppSettings["FscpdServiceName"];
 
         public string FscpdURL => extService.FscpdURL(Establishment.Urn, Establishment.Name, false);
 

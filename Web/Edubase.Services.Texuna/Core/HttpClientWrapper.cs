@@ -1,15 +1,16 @@
 namespace Edubase.Services
 {
     using Common;
+    using Common.Config;
     using Common.IO;
     using Core;
-    using Data.Repositories;
     using Domain;
     using Exceptions;
+    using Microsoft.Extensions.Logging;
+    using Microsoft.Extensions.Logging.Abstractions;
     using Newtonsoft.Json;
     using System;
     using System.Collections.Generic;
-    using System.Configuration;
     using System.Diagnostics;
     using System.IO;
     using System.Linq;
@@ -22,43 +23,41 @@ namespace Edubase.Services
     using System.Threading.Tasks;
     using Texuna;
     using Texuna.Core;
-    using Texuna.Glimpse;
 
     public class HttpClientWrapper : IHttpClientWrapper
     {
         private readonly HttpClient _httpClient;
         private readonly JsonMediaTypeFormatter _formatter;
-        private readonly ApiRecorderSessionItemRepository _apiRecorderSessionItemRepository;
-        private readonly bool _enableApiLogging;
+        private readonly IApplicationConfiguration _configuration;
+        private readonly ILogger<HttpClientWrapper> _logger;
         private const string HEADER_SA_USER_ID = "sa_user_id";
         private const string REQ_BODY_JSON_PAYLOAD = "EdubaseRequestBodyJsonPayload";
         private static readonly HttpRequestOptionsKey<string> RequestBodyJsonPayloadKey = new(REQ_BODY_JSON_PAYLOAD);
         private readonly IClientStorage _clientStorage;
 
-        public HttpClientWrapper(HttpClient httpClient, JsonMediaTypeFormatter formatter, IClientStorage clientStorage, ApiRecorderSessionItemRepository apiRecorderSessionItemRepository)
+        public HttpClientWrapper(HttpClient httpClient, JsonMediaTypeFormatter formatter, IClientStorage clientStorage,
+            IApplicationConfiguration configuration, ILogger<HttpClientWrapper> logger)
         {
-            _httpClient = httpClient;
+            _httpClient = httpClient ?? throw new ArgumentNullException(nameof(httpClient));
             _clientStorage = clientStorage;
-            _formatter = formatter;
-            _apiRecorderSessionItemRepository = apiRecorderSessionItemRepository;
-
-            if (!bool.TryParse(ConfigurationManager.AppSettings["EnableApiLogging"], out _enableApiLogging))
-            {
-                _enableApiLogging = false;
-            }
+            _formatter = formatter ?? new JsonMediaTypeFormatter();
+            _configuration = configuration ?? throw new ArgumentNullException(nameof(configuration));
+            _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         }
 
-        public HttpClientWrapper(HttpClient httpClient) : this(httpClient, null, null, null)
+        public HttpClientWrapper(HttpClient httpClient) : this(httpClient, null, null)
         {
 
         }
 
-        public HttpClientWrapper(HttpClient httpClient, JsonMediaTypeFormatter formatter) : this(httpClient, formatter, null, null)
+        public HttpClientWrapper(HttpClient httpClient, JsonMediaTypeFormatter formatter) : this(httpClient, formatter, null)
         {
 
         }
 
-        public HttpClientWrapper(HttpClient httpClient, JsonMediaTypeFormatter formatter, IClientStorage clientStorage) : this(httpClient, formatter, clientStorage, null)
+        // Compatibility callers have no source-IP override and emit no telemetry.
+        public HttpClientWrapper(HttpClient httpClient, JsonMediaTypeFormatter formatter, IClientStorage clientStorage)
+            : this(httpClient, formatter, clientStorage, new DictionaryApplicationConfiguration(), NullLogger<HttpClientWrapper>.Instance)
         {
 
         }
@@ -186,7 +185,7 @@ namespace Edubase.Services
 
             requestMessage.Content = content;
 
-            var result = await _httpClient.SendAsync(requestMessage);
+            var result = await SendAsync(requestMessage);
             return await ParseHttpResponseMessageAsync<T>(uri, result);
 
         }
@@ -414,8 +413,9 @@ namespace Edubase.Services
 
         public async Task<HttpResponseMessage> SendAsync(HttpRequestMessage requestMessage)
         {
+            if (requestMessage == null) throw new ArgumentNullException(nameof(requestMessage));
             HttpResponseMessage response = null;
-            var startTime = DateTime.UtcNow;
+            string failure = null;
             var stopwatch = Stopwatch.StartNew();
 
             try
@@ -423,18 +423,16 @@ namespace Edubase.Services
                 response = await _httpClient.SendAsync(requestMessage);
                 return response;
             }
-            catch (HttpRequestException)
-            {
-                throw;
-            }
             catch (TaskCanceledException ex) when (!ex.CancellationToken.IsCancellationRequested) // timeout, apparently: ref; https://stackoverflow.com/questions/29179848/httpclient-a-task-was-cancelled
             {
+                failure = "Timeout";
                 throw new TexunaApiSystemException(
                     $"The API did not respond in a timely manner (Request URI: {requestMessage.RequestUri.PathAndQuery})",
                     GetRequestJsonBody(requestMessage));
             }
             catch (TaskCanceledException)
             {
+                failure = "ClientClosedRequest";
                 // Following changes to the timeout, we notice that not all timeouts are caught by the above catch block
                 // and the development/"full error detail" error page does not have the exception details.
                 // For this reason we introduce this new catch block to catch all TaskCanceledExceptions that
@@ -447,73 +445,30 @@ namespace Edubase.Services
                 response = aborted;
                 return aborted;
             }
+            catch (Exception ex)
+            {
+                failure = ex.GetType().Name;
+                throw;
+            }
             finally
             {
                 stopwatch.Stop();
-                string responseMessage = null;
-
-                if (response?.Content != null)
-                {
-                    responseMessage = await response.Content.ReadAsStringAsync();
-                }
-
-                var requestUserId = requestMessage.Headers.TryGetValues(HEADER_SA_USER_ID, out var userIds)
-                    ? userIds.FirstOrDefault()
-                    : null;
-
-#if DEBUG
-                var data = new ApiTraceData
-                {
-                    StartTime = startTime,
-                    DurationMillis = (int)Math.Round((DateTime.UtcNow - startTime).TotalMilliseconds, 0),
-                    Method = requestMessage.Method.Method,
-                    Url = requestMessage.RequestUri.ToString(),
-                    Request = $"{requestMessage.Headers}{Environment.NewLine}{GetRequestJsonBody(requestMessage)}",
-                    Response = $"{response?.Headers}{Environment.NewLine}{responseMessage}",
-                    ResponseCode = response != null ? (int)response.StatusCode : 0,
-                    ClientIpAddress = null,
-                    UserId = requestUserId,
-                    UserName = null
-                };
-
-                ApiTrace.Data.Add(data);
-#endif
-
-                await LogApiInteraction(requestMessage, response, responseMessage, stopwatch.Elapsed, requestUserId);
+                LogApiInteraction(requestMessage, response, stopwatch.Elapsed, failure);
             }
         }
 
-        private async Task LogApiInteraction(HttpRequestMessage requestMessage, HttpResponseMessage response, string responseMessage, TimeSpan elapsed, string userId)
+        private void LogApiInteraction(HttpRequestMessage requestMessage, HttpResponseMessage response, TimeSpan elapsed, string failure)
         {
-            if (!_enableApiLogging || _apiRecorderSessionItemRepository == null)
-            {
-                return;
-            }
-
-            try
-            {
-                if (responseMessage == null && response?.Content != null)
-                {
-                    responseMessage = await response.Content.ReadAsStringAsync();
-                }
-
-                var apiSessionId = string.IsNullOrWhiteSpace(userId) ? "global" : userId.Clean();
-
-                await _apiRecorderSessionItemRepository.CreateAsync(new Data.Entity.ApiRecorderSessionItem(apiSessionId, requestMessage.RequestUri.AbsolutePath)
-                {
-                    HttpMethod = requestMessage.Method.ToString(),
-                    RawRequestBody = GetRequestJsonBody(requestMessage),
-                    RawResponseBody = responseMessage.Ellipsis(32000),
-                    RequestHeaders = ToJsonIndented(requestMessage.Headers),
-                    ResponseHeaders = ToJsonIndented(response.Headers),
-                    ElapsedTimeSpan = elapsed.ToString(),
-                    ElapsedMS = elapsed.TotalMilliseconds
-                });
-            }
-            catch (Exception)
-            {
-
-            }
+            var statusCode = response == null ? (int?)null : (int)response.StatusCode;
+            var level = failure != null || statusCode >= 400 ? LogLevel.Warning : LogLevel.Information;
+            var uri = requestMessage.RequestUri;
+            var path = uri == null ? null : uri.IsAbsoluteUri
+                ? uri.AbsolutePath
+                : uri.OriginalString.Split('?', '#')[0];
+            _logger.Log(level,
+                "Backend API {Method} {Path} returned {StatusCode} in {DurationMs} ms; failure {Failure}",
+                requestMessage.Method.Method, path,
+                statusCode, elapsed.TotalMilliseconds, failure);
         }
 
         public async Task<HttpRequestMessage> CreateHttpRequestMessageAsync(HttpMethod method, string uri, IPrincipal principal, object requestBodyData = null)
@@ -521,7 +476,7 @@ namespace Edubase.Services
             if (uri.StartsWith("/")) throw new Exception($"{nameof(uri)} parameter value starts with a forward-slash.  You didn't want to do that.");
 
             var requestMessage = new HttpRequestMessage(method, uri);
-            requestMessage.Headers.Add(HEADER_SA_USER_ID, GetUserId(principal) ?? string.Empty);
+            requestMessage.Headers.Add(HEADER_SA_USER_ID, principal.GetUserId() ?? string.Empty);
 
             //
             // Proxies (e.g., WAF) are recognised as their infrastructure's IP address (rather than the end-user's / client's IP address).
@@ -538,8 +493,8 @@ namespace Edubase.Services
             // Note that the backend API has an option to validate values supplied in the x-source-ip header.
             // This validation must be disabled if the override value is not a valid IPv4 formatted value.
             //
-            var xSourceIpOverride = ConfigurationManager.AppSettings["xSourceIpOverride"];
-            var value = string.IsNullOrEmpty(xSourceIpOverride) ? _clientStorage.IPAddress : xSourceIpOverride;
+            var xSourceIpOverride = _configuration.Get("xSourceIpOverride");
+            var value = string.IsNullOrEmpty(xSourceIpOverride) ? _clientStorage?.IPAddress : xSourceIpOverride;
             requestMessage.Headers.Add("X-Source-IP", value);
 
             if (requestBodyData != null)
@@ -586,24 +541,6 @@ namespace Edubase.Services
                 }
             }
             return dict;
-        }
-
-        private static string GetUserId(IPrincipal principal)
-        {
-            var identity = principal?.Identity;
-            if (identity == null)
-            {
-                return null;
-            }
-
-            if (identity is ClaimsIdentity claimsIdentity)
-            {
-                return claimsIdentity.FindFirst(ClaimTypes.NameIdentifier)?.Value
-                       ?? claimsIdentity.FindFirst("sub")?.Value
-                       ?? identity.Name;
-            }
-
-            return identity.Name;
         }
 
         #endregion

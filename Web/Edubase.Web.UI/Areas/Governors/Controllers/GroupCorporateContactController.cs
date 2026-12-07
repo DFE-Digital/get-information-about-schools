@@ -11,6 +11,7 @@ using Edubase.Web.UI.Validation;
 namespace Edubase.Web.UI.Areas.Governors.Controllers
 {
     [Route("Governors/GroupCorporateContact")]
+    [Microsoft.AspNetCore.Mvc.Area("Governors")]
     public class GroupCorporateContactController : Controller
     {
         private const string GroupEditCorporateContactRoute = "~/Groups/Group/Edit/{groupUId:int}/CorporateContact";

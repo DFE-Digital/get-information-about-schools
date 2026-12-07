@@ -21,6 +21,7 @@ namespace Edubase.Web.UI.Areas.Establishments.Controllers
 
     [Route("Establishments/manage"),
      MvcAuthorizeRoles(AuthorizedRoles.CanManageAcademyOpenings, AuthorizedRoles.CanManageSecureAcademy16To19Openings)]
+    [Microsoft.AspNetCore.Mvc.Area("Establishments")]
     public class AcademyOpeningsController : Controller
     {
         private readonly IEstablishmentReadService _establishmentReadService;

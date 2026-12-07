@@ -48,7 +48,7 @@
 
 <div class="govuk-grid-row">
     <div class="govuk-grid-column-full">
-        @Html.Partial("_ValidationSummary", ViewData.ModelState)
+        @await Html.PartialAsync("_ValidationSummary", ViewData.ModelState)
         <h1 class="govuk-heading-xl">@ViewBag.Title</h1>
         <p>@ViewBag.Subtitle</p>
         @if (ViewBag.Subsection != "")
@@ -248,7 +248,7 @@
 }
 
 <div class="gias-wait-mask hidden" id="gias-content-mask">
-    @helpers.CssSpinner()
+    @Helpers.CssSpinner()
     <span class="govuk-visually-hidden">Please wait.</span>
 </div>
 @section ViewScripts

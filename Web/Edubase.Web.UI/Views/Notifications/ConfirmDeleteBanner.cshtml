@@ -54,7 +54,7 @@
     </strong>
 </div>
 
-@{ Html.RenderPartial("_NotificationBannerPartial", Model.ToBanner()); }
+@{ await Html.RenderPartialAsync("_NotificationBannerPartial", Model.ToBanner()); }
 
 <div class="govuk-grid-row">
     <div class="govuk-grid-column-two-thirds">

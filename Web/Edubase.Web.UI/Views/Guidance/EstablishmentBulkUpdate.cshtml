@@ -1,4 +1,3 @@
-@using System.Configuration
 @{
     ViewBag.Title = "Get Information about Schools";
     ViewBag.imageMQ = "(max-width: 768px)";
@@ -315,7 +314,7 @@
                     <td class="govuk-table__cell" data-label="Equivalent field name in app">Telephone</td>
                 </tr>
 
-                @if ("true".Equals(ConfigurationManager.AppSettings["Feature_Ofsted_ShowBulkUpdateGuidance"], StringComparison.OrdinalIgnoreCase))
+                @if ("true".Equals(SiteConfiguration["Feature_Ofsted_ShowBulkUpdateGuidance"], StringComparison.OrdinalIgnoreCase))
                 {
                     <tr class="govuk-table__row">
                         <td class="govuk-table__cell" data-label="Database name (use this for your upload file)">OfstedRating</td>
@@ -725,7 +724,7 @@
                     <td class="govuk-table__cell" data-label="Equivalent field name in app">Date of the Last Bridge Visit</td>
                 </tr>
 
-                @if ("true".Equals(ConfigurationManager.AppSettings["Feature_Ofsted_ShowBulkUpdateGuidance"], StringComparison.OrdinalIgnoreCase))
+                @if ("true".Equals(SiteConfiguration["Feature_Ofsted_ShowBulkUpdateGuidance"], StringComparison.OrdinalIgnoreCase))
                 {
                     <tr class="govuk-table__row">
                         <td class="govuk-table__cell" data-label="Database name (use this for your upload file)">DateofLastFullOfstedInspection</td>
@@ -1123,7 +1122,7 @@
             </tbody>
         </table>
 
-        @helpers.BackToTopLink()
+        @Helpers.BackToTopLink()
     </div>
 </div>
 

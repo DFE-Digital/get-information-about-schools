@@ -120,7 +120,7 @@
             {
                 <a id="@tooltipUnderscoredTitle-ToolTipLink" href="#help-text-@tooltipUnderscoredTitle" class="help-icon modal-link">
                     <span class="govuk-visually-hidden">Help with the @tooltipTitle.ToLower() field</span>
-                    @helpers.DialogHiddenPrompt()
+                    @Helpers.DialogHiddenPrompt()
                 </a>
             }
         </legend>
@@ -180,7 +180,7 @@
 
         <span id="@legendId-errors">
             @{
-                var errContent = new List<MvcHtmlString>
+                var errContent = new List<IHtmlContent>
                     {
                 Html.ValidationMessageFor(x => x, null, new {@class = "govuk-error-message"}),
                 Html.ValidationMessageFor(x => x.Day, null, new {@class = "govuk-error-message"}),
@@ -272,12 +272,21 @@
 {
     static object GetAttributes(bool? readOnly, string cssClasses, int maxlength, string vueModel)
     {
+        var attributes = new Dictionary<string, object>
+        {
+            ["class"] = cssClasses,
+            ["maxlength"] = maxlength,
+            ["inputmode"] = "numeric"
+        };
         if (readOnly.HasValue && readOnly.Value)
-            return new { @class = cssClasses, disabled = "disabled", maxlength, inputmode = "numeric" };
+        {
+            attributes["disabled"] = "disabled";
+        }
+        else if (vueModel != null)
+        {
+            attributes["v-model"] = vueModel;
+        }
 
-        if (vueModel != null)
-            return new { @class = cssClasses, maxlength, v_model = vueModel, inputmode = "numeric" };
-
-        return new { @class = cssClasses, maxlength, inputmode = "numeric" };
+        return attributes;
     }
 }

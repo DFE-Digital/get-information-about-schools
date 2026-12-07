@@ -1,4 +1,3 @@
-@using System.Net.Configuration
 @model ManageAcademyOpeningsViewModel
 @{
     ViewBag.Title = Model.PageTitle;
@@ -27,7 +26,7 @@
     };
 
     var currentRouteName = !string.IsNullOrWhiteSpace(Model.CurrentRouteName) ? Model.CurrentRouteName : "ManageAcademyOpenings";
-    var baseUrl = Request?.Url?.AbsolutePath ?? Url.RouteUrl(currentRouteName);
+    var baseUrl = Context.Request.PathBase.Add(Context.Request.Path).Value ?? Url.RouteUrl(currentRouteName);
     var detailUrlTemplate = Url.Action("Details", "Establishment", new { area = "Establishments", id = "__urn__" });
     var editUrlTemplate = Url.Action("EditAcademyOpening", "AcademyOpenings", new { area = "Establishments", urn = "__urn__", establishmentTypeId = establishmentTypeId, returnTo = currentRouteName });
     var allOpeningsPayload = (Model.AllAcademyOpenings ?? Enumerable.Empty<EditAcademyOpeningViewModel>()).Select(x => new
@@ -43,7 +42,7 @@
         openDateMonth = x.OpenDate.Month,
         openDateDay = x.OpenDate.Day
     });
-    var allOpeningsJson = Json.Encode(allOpeningsPayload);
+    var allOpeningsJson = Json.Serialize(allOpeningsPayload);
 }
 
 @section BreadCrumbs
@@ -209,9 +208,9 @@
                     </nav>
                 </div>
                 <script id="academy-openings-data" type="application/json">
-                    @Html.Raw(allOpeningsJson)
+                    @allOpeningsJson
                 </script>
-                @helpers.BackToTopLink()
+                @Helpers.BackToTopLink()
             </div>
         </div>
     </div>

@@ -63,7 +63,7 @@
 
 <div class="govuk-grid-row">
     <div class="govuk-grid-column-full">
-        @Html.Partial("_ValidationSummary", ViewData.ModelState)
+        @await Html.PartialAsync("_ValidationSummary", ViewData.ModelState)
         <h1 class="govuk-heading-xl">Manage visibility of notification banners</h1>
     </div>
 </div>
@@ -326,7 +326,7 @@
             </div>
             <div class="govuk-grid-column-full">
                 @{
-                    Html.RenderPartial("_NotificationBannerPartial", reviewBanner, new ViewDataDictionary(this.ViewData) { { "bannerPreview", true } });
+                    await Html.RenderPartialAsync("_NotificationBannerPartial", reviewBanner, new ViewDataDictionary(this.ViewData) { { "bannerPreview", true } });
                 }
             </div>
             <div class="govuk-grid-column-full">

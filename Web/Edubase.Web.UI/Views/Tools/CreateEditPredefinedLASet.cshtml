@@ -24,7 +24,7 @@
     </div>
 }
 
-@Html.Partial("_ValidationSummary", ViewData.ModelState)
+@await Html.PartialAsync("_ValidationSummary", ViewData.ModelState)
 
 <div class="govuk-grid-row">
     <div class="govuk-grid-column-full results-heading">
@@ -36,7 +36,7 @@
 <div class="govuk-grid-row">
 
 
-        @using (Html.BeginRouteForm((Model.IsNewEntity ? "CreatePredefinedLASetPost" : "EditPredefinedLASetPost"), new { Model.Id }, FormMethod.Post, new { @class = "has-typeahead" }))
+        @using (Html.BeginRouteForm((Model.IsNewEntity ? "CreatePredefinedLASetPost" : "EditPredefinedLASetPost"), new { Model.Id }, FormMethod.Post, antiforgery: false, htmlAttributes: new { @class = "has-typeahead" }))
         {
             @Html.AntiForgeryToken()
             <div class="govuk-grid-column-two-thirds">

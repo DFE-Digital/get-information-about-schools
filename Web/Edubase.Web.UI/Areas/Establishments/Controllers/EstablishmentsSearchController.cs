@@ -9,6 +9,7 @@ using Edubase.Data.Repositories;
 using Edubase.Services.Establishments.Models;
 using Newtonsoft.Json;
 using System.Security.Claims;
+using Microsoft.Extensions.Configuration;
 
 namespace Edubase.Web.UI.Areas.Establishments.Controllers
 {
@@ -31,22 +32,26 @@ namespace Edubase.Web.UI.Areas.Establishments.Controllers
     using R = Services.Security.EdubaseRoles;
 
     [Route("Establishments/Search")]
+    [Microsoft.AspNetCore.Mvc.Area("Establishments")]
     public class EstablishmentsSearchController : EduBaseController
     {
         private readonly IEstablishmentReadService _establishmentReadService;
         private readonly IEstablishmentDownloadService _establishmentDownloadService;
         private readonly ICachedLookupService _lookupService;
         private readonly IUserPreferenceRepository _userPreferenceRepository;
+        private readonly IConfiguration _configuration;
 
         public EstablishmentsSearchController(IEstablishmentReadService establishmentReadService,
             IEstablishmentDownloadService establishmentDownloadService,
             ICachedLookupService lookupService,
-            IUserPreferenceRepository userPreferenceRepository)
+            IUserPreferenceRepository userPreferenceRepository,
+            IConfiguration configuration)
         {
             _establishmentReadService = establishmentReadService;
             _establishmentDownloadService = establishmentDownloadService;
             _lookupService = lookupService;
             _userPreferenceRepository = userPreferenceRepository;
+            _configuration = configuration ?? throw new ArgumentNullException(nameof(configuration));
         }
 
         [HttpGet("", Name = "EstabSearch")]
@@ -168,7 +173,7 @@ namespace Edubase.Web.UI.Areas.Establishments.Controllers
             {
                 var customFields = (await _establishmentDownloadService.GetSearchDownloadCustomFields(User)).ToList();
 
-                if(!Feature.IsEnabled("gias.iebt.suspended"))
+                if (!_configuration.GetValue<bool>("gias.iebt.suspended"))
                 {
                     customFields.RemoveAll(f => f.Name == "RegistrationSuspended (code)");
                     customFields.RemoveAll(f => f.Name == "RegistrationSuspended (name)");
@@ -203,7 +208,7 @@ namespace Edubase.Web.UI.Areas.Establishments.Controllers
                 var customFields = (await _establishmentDownloadService.GetSearchDownloadCustomFields(User))
                     .OrderBy(x => x.Name).ToList();
 
-                if (!Feature.IsEnabled("gias.iebt.suspended"))
+                if (!_configuration.GetValue<bool>("gias.iebt.suspended"))
                 {
                     customFields.RemoveAll(f => f.Name == "RegistrationSuspended (code)");
                     customFields.RemoveAll(f => f.Name == "RegistrationSuspended (name)");

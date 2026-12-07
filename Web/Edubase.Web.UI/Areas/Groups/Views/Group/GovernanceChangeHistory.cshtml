@@ -109,7 +109,7 @@
                             if (Model.ChangeHistory.PageCount > 1)
                             {
                                 <div class="top-pagination">
-                                    @Html.Partial("_GenericPaginationV2", Model.ChangeHistory)
+                                    @await Html.PartialAsync("_GenericPaginationV2", Model.ChangeHistory)
                                 </div>
                             }
 
@@ -170,9 +170,9 @@
                             if (Model.ChangeHistory.PageCount > 1)
                             {
                                 <div class="lower-pagination push--bottom">
-                                    @Html.Partial("_GenericPaginationV2", Model.ChangeHistory)
+                                    @await Html.PartialAsync("_GenericPaginationV2", Model.ChangeHistory)
                                 </div>
-                                @helpers.BackToTopLink()
+                                @Helpers.BackToTopLink()
                             }
 
                         }

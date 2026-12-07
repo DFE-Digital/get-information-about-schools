@@ -1,11 +1,11 @@
 using System;
 using System.Collections.Generic;
-using System.Configuration;
 using System.Data.Entity;
 using System.Linq;
 using System.Runtime.Caching;
 using System.Threading.Tasks;
 using Edubase.Data.Entity;
+using Edubase.Common.Config;
 using Edubase.Data.Repositories.TableStorage;
 using Microsoft.WindowsAzure.Storage.Table;
 
@@ -18,11 +18,11 @@ namespace Edubase.Data.Repositories.EF
         private readonly int _notificationBannerCacheExpirationInSeconds;
         private readonly FrontEndDbContext _context;
 
-        public SqlNotificationBannerRepository(FrontEndDbContext context)
+        public SqlNotificationBannerRepository(FrontEndDbContext context, IApplicationConfiguration configuration)
         {
             _context = context;
 
-            if (!int.TryParse(ConfigurationManager.AppSettings["NotificationBannerCacheExpirationInSeconds"],
+            if (!int.TryParse(configuration.Get("NotificationBannerCacheExpirationInSeconds"),
                     out _notificationBannerCacheExpirationInSeconds))
             {
                 _notificationBannerCacheExpirationInSeconds = 300;

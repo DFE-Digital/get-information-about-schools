@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace Edubase.Web.UI.Areas.Groups.Controllers
 {
     [Route("Groups/Group")]
+    [Microsoft.AspNetCore.Mvc.Area("Groups")]
     public class GroupApiController : ControllerBase
     {
         private readonly IGroupsWriteService groupsWriteService;

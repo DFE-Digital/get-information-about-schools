@@ -1,12 +1,11 @@
-@using System.Configuration
 
 @{
     ViewBag.Title = "Get Information about Schools";
     ViewBag.imageMQ = "(max-width: 768px)";
     ViewBag.SiteSection = "help";
 
-    var fscpdServiceName = ConfigurationManager.AppSettings["FscpdServiceName"];
-    var fscpdHomeUrl = ConfigurationManager.AppSettings["FscpdHomeUrl"];
+    var fscpdServiceName = SiteConfiguration["FscpdServiceName"];
+    var fscpdHomeUrl = SiteConfiguration["FscpdHomeUrl"];
 }
 @section BreadCrumbs
 {
@@ -148,6 +147,6 @@
         <p>It allows you to generate a report from the Get Information about Schools change history.</p>
         <p>Select the &lsquo;Filters&rsquo; criteria and select the fields you wish to check for changes. Select &lsquo;Apply filters&rsquo; to view the results of your search.</p>
 
-        @helpers.BackToTopLink()
+        @Helpers.BackToTopLink()
     </div>
 </div>

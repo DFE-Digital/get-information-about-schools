@@ -11,7 +11,7 @@
     }
     ViewBag.hideLogo = true;
     ViewBag.Title = string.Concat(!ViewData.ModelState.IsValid ? "Error: " : string.Empty, "Edit establishment group");
-    Layout = "~/Views/Dfe/Layouts/template.cshtml";
+    Layout = "~/Views/DfE/Layouts/template.cshtml";
 }
 
 @section BreadCrumbs
@@ -19,7 +19,7 @@
     @RenderSection("BreadCrumbs", false)
 }
 
-@Html.Partial("_ValidationSummary", ViewData.ModelState)
+@await Html.PartialAsync("_ValidationSummary", ViewData.ModelState)
 
 <h1 class="govuk-heading-l gias-landing-heading">
     <span id="edit-establishment-group-heading" class="heading-preamble">Edit establishment group</span>
@@ -30,7 +30,7 @@
 <p class="establishment-type establishment-fine-detail">@(ViewBag.OriginalGroupTypeName ?? Model.GroupTypeName)</p>
 @if (ViewData.ContainsKey("DuplicateGovernor"))
 {
-    @Html.Partial("~/Areas/Governors/Views/Governor/_DuplicateGovernor.cshtml", ViewData["DuplicateGovernor"])
+    @await Html.PartialAsync("~/Areas/Governors/Views/Governor/_DuplicateGovernor.cshtml", ViewData["DuplicateGovernor"])
 }
 
 <div class="govuk-grid-row">

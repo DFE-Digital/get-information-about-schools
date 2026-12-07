@@ -7,7 +7,7 @@ using System.Security.Principal;
 using System.Threading.Tasks;
 using System.Web;
 using System.Web.Mvc;
-using Edubase.Common.Config;
+using Microsoft.Extensions.Configuration;
 using Edubase.Data.Entity;
 using Edubase.Data.Repositories;
 using Edubase.Services.Domain;
@@ -78,7 +78,7 @@ namespace Edubase.Web.UI.Areas.Establishments.Controllers.UnitTests
                 }
             }));
 
-            var subject = new EstablishmentsSearchController(ers.Object, eds.Object, cls.Object, upr.Object);
+            var subject = new EstablishmentsSearchController(ers.Object, eds.Object, cls.Object, upr.Object, new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build());
             subject.ControllerContext = new ControllerContext(context.Object, new RouteData(), subject);
             subject.Url = mockUrlHelper.Object;
 
@@ -126,7 +126,7 @@ namespace Edubase.Web.UI.Areas.Establishments.Controllers.UnitTests
                 }
             }));
 
-            var subject = new EstablishmentsSearchController(ers.Object, eds.Object, cls.Object, upr.Object);
+            var subject = new EstablishmentsSearchController(ers.Object, eds.Object, cls.Object, upr.Object, new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build());
             subject.ControllerContext = new ControllerContext(context.Object, new RouteData(), subject);
             subject.Url = mockUrlHelper.Object;
 
@@ -183,7 +183,7 @@ namespace Edubase.Web.UI.Areas.Establishments.Controllers.UnitTests
                 }
             }));
 
-            var subject = new EstablishmentsSearchController(ers.Object, eds.Object, cls.Object, upr.Object);
+            var subject = new EstablishmentsSearchController(ers.Object, eds.Object, cls.Object, upr.Object, new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build());
             subject.ControllerContext = new ControllerContext(context.Object, new RouteData(), subject);
             subject.Url = mockUrlHelper.Object;
 
@@ -244,7 +244,7 @@ namespace Edubase.Web.UI.Areas.Establishments.Controllers.UnitTests
             }));
 
             upr.Setup(x => x.GetAsync(It.IsAny<string>())).ReturnsAsync(new UserPreference());
-            var subject = new EstablishmentsSearchController(ers.Object, eds.Object, cls.Object, upr.Object);
+            var subject = new EstablishmentsSearchController(ers.Object, eds.Object, cls.Object, upr.Object, new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build());
             subject.ControllerContext = new ControllerContext(context.Object, new RouteData(), subject);
             subject.Url = mockUrlHelper.Object;
 
@@ -281,7 +281,7 @@ namespace Edubase.Web.UI.Areas.Establishments.Controllers.UnitTests
             ers.Setup(x => x.CanAccess(It.IsAny<int>(), It.IsAny<IPrincipal>())).ReturnsAsync(() => new ServiceResultDto<bool>(false));
             ers.Setup(x => x.SearchAsync(It.IsAny<EstablishmentSearchPayload>(), It.IsAny<IPrincipal>())).ReturnsAsync(() => new ApiPagedResult<EstablishmentSearchResultModel>(0, new List<EstablishmentSearchResultModel>()));
 
-            var subject = new EstablishmentsSearchController(ers.Object, eds.Object, cls.Object, upr.Object);
+            var subject = new EstablishmentsSearchController(ers.Object, eds.Object, cls.Object, upr.Object, new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build());
             subject.ControllerContext = new ControllerContext(context.Object, new RouteData(), subject);
             subject.Url = mockUrlHelper.Object;
 
@@ -308,7 +308,7 @@ namespace Edubase.Web.UI.Areas.Establishments.Controllers.UnitTests
             context.SetupGet(x => x.User).Returns(null as IPrincipal);
             ers.Setup(x => x.CanAccess(It.IsAny<int>(), It.IsAny<IPrincipal>())).ReturnsAsync(() => new ServiceResultDto<bool>(true));
 
-            var subject = new EstablishmentsSearchController(ers.Object, eds.Object, cls.Object, upr.Object);
+            var subject = new EstablishmentsSearchController(ers.Object, eds.Object, cls.Object, upr.Object, new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build());
             subject.ControllerContext = new ControllerContext(context.Object, new RouteData(), subject);
 
             var vm = new EstablishmentSearchViewModel();
@@ -348,7 +348,7 @@ namespace Edubase.Web.UI.Areas.Establishments.Controllers.UnitTests
                 }
             }));            
 
-            var subject = new EstablishmentsSearchController(ers.Object, eds.Object, cls.Object, upr.Object);
+            var subject = new EstablishmentsSearchController(ers.Object, eds.Object, cls.Object, upr.Object, new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build());
             subject.ControllerContext = new ControllerContext(context.Object, new RouteData(), subject);
 
             var vm = new EstablishmentSearchViewModel();
@@ -384,7 +384,7 @@ namespace Edubase.Web.UI.Areas.Establishments.Controllers.UnitTests
             context.SetupGet(x => x.Request.IsAuthenticated).Returns(false);
             ers.Setup(x => x.CanAccess(It.IsAny<int>(), It.IsAny<IPrincipal>())).ReturnsAsync(() => new ServiceResultDto<bool>(true));            
 
-            var subject = new EstablishmentsSearchController(ers.Object, eds.Object, cls.Object, upr.Object);
+            var subject = new EstablishmentsSearchController(ers.Object, eds.Object, cls.Object, upr.Object, new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build());
             subject.ControllerContext = new ControllerContext(context.Object, new RouteData(), subject);
             subject.Url = mockUrlHelper.Object;
 
@@ -421,7 +421,7 @@ namespace Edubase.Web.UI.Areas.Establishments.Controllers.UnitTests
                 .Callback<EstablishmentSearchPayload, IPrincipal>((payload, _) => capturedPayload = payload)
                 .ReturnsAsync(() => new ApiPagedResult<EstablishmentSearchResultModel>(2, new List<EstablishmentSearchResultModel>()));          
 
-            var subject = new EstablishmentsSearchController(ers.Object, eds.Object, cls.Object, upr.Object);
+            var subject = new EstablishmentsSearchController(ers.Object, eds.Object, cls.Object, upr.Object, new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build());
             subject.ControllerContext = new ControllerContext(context.Object, new RouteData(), subject);
             subject.Url = mockUrlHelper.Object;
 
@@ -455,7 +455,7 @@ namespace Edubase.Web.UI.Areas.Establishments.Controllers.UnitTests
             context.SetupGet(x => x.User).Returns(principal.Object);
             principal.Setup(x => x.IsInRole(It.IsAny<string>())).Returns(true);
 
-            var subject = new EstablishmentsSearchController(ers.Object, eds.Object, cls.Object, upr.Object);
+            var subject = new EstablishmentsSearchController(ers.Object, eds.Object, cls.Object, upr.Object, new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build());
             subject.ControllerContext = new ControllerContext(context.Object, new RouteData(), subject);
             subject.Url = mockUrlHelper.Object;
             var viewModel = new EstablishmentSearchDownloadViewModel();
@@ -489,7 +489,7 @@ namespace Edubase.Web.UI.Areas.Establishments.Controllers.UnitTests
             context.SetupGet(x => x.User).Returns(principal.Object);
             principal.Setup(x => x.IsInRole(It.IsAny<string>())).Returns(false);
 
-            var subject = new EstablishmentsSearchController(ers.Object, eds.Object, cls.Object, upr.Object);
+            var subject = new EstablishmentsSearchController(ers.Object, eds.Object, cls.Object, upr.Object, new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build());
             subject.ControllerContext = new ControllerContext(context.Object, new RouteData(), subject);
             subject.Url = mockUrlHelper.Object;
             var viewModel = new EstablishmentSearchDownloadViewModel();
@@ -554,11 +554,10 @@ namespace Edubase.Web.UI.Areas.Establishments.Controllers.UnitTests
             };
             eds.Setup(x => x.GetSearchDownloadCustomFields(It.IsAny<IPrincipal>())).Returns(Task.FromResult(expectedFields));
 
-            var fp = new Mock<IFeatureFlagProvider>();
-            Feature.Provider = fp.Object;
-            fp.Setup(x => x.IsEnabled("gias.iebt.suspended")).Returns(true);
+            var configuration = new Microsoft.Extensions.Configuration.ConfigurationBuilder()
+                .AddInMemoryCollection(new Dictionary<string, string> { ["gias.iebt.suspended"] = "true" }).Build();
 
-            var subject = new EstablishmentsSearchController(ers.Object, eds.Object, cls.Object, upr.Object);
+            var subject = new EstablishmentsSearchController(ers.Object, eds.Object, cls.Object, upr.Object, configuration);
             subject.ControllerContext = new ControllerContext(context.Object, new RouteData(), subject);
             subject.Url = mockUrlHelper.Object;
             var viewModel = new EstablishmentSearchDownloadViewModel() { Dataset = eDataSet.Custom };
@@ -629,11 +628,10 @@ namespace Edubase.Web.UI.Areas.Establishments.Controllers.UnitTests
             };
             eds.Setup(x => x.GetSearchDownloadCustomFields(It.IsAny<IPrincipal>())).Returns(Task.FromResult(expectedFields));
 
-            var fp = new Mock<IFeatureFlagProvider>();
-            Feature.Provider = fp.Object;
-            fp.Setup(x => x.IsEnabled("gias.iebt.suspended")).Returns(false);
+            var configuration = new Microsoft.Extensions.Configuration.ConfigurationBuilder()
+                .AddInMemoryCollection(new Dictionary<string, string> { ["gias.iebt.suspended"] = "false" }).Build();
 
-            var subject = new EstablishmentsSearchController(ers.Object, eds.Object, cls.Object, upr.Object);
+            var subject = new EstablishmentsSearchController(ers.Object, eds.Object, cls.Object, upr.Object, configuration);
             subject.ControllerContext = new ControllerContext(context.Object, new RouteData(), subject);
             subject.Url = mockUrlHelper.Object;
             var viewModel = new EstablishmentSearchDownloadViewModel() { Dataset = eDataSet.Custom };
@@ -674,7 +672,7 @@ namespace Edubase.Web.UI.Areas.Establishments.Controllers.UnitTests
             context.SetupGet(x => x.User).Returns(principal.Object);
             principal.Setup(x => x.IsInRole(It.IsAny<string>())).Returns(true);
 
-            var subject = new EstablishmentsSearchController(ers.Object, eds.Object, cls.Object, upr.Object);
+            var subject = new EstablishmentsSearchController(ers.Object, eds.Object, cls.Object, upr.Object, new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build());
             subject.ControllerContext = new ControllerContext(context.Object, new RouteData(), subject);
             subject.Url = mockUrlHelper.Object;
             var viewModel = new EstablishmentSearchDownloadViewModel() { Dataset = eDataSet.Full };
@@ -712,7 +710,7 @@ namespace Edubase.Web.UI.Areas.Establishments.Controllers.UnitTests
             principal.Setup(x => x.IsInRole(It.IsAny<string>())).Returns(true);
             eds.Setup(x => x.SearchWithDownloadGenerationAsync(It.IsAny<EstablishmentSearchDownloadPayload>(), It.IsAny<IPrincipal>())).ReturnsAsync(guid);
 
-            var subject = new EstablishmentsSearchController(ers.Object, eds.Object, cls.Object, upr.Object);
+            var subject = new EstablishmentsSearchController(ers.Object, eds.Object, cls.Object, upr.Object, new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build());
             subject.ControllerContext = new ControllerContext(context.Object, new RouteData(), subject);
             subject.Url = mockUrlHelper.Object;
             var viewModel = new EstablishmentSearchDownloadViewModel() { Dataset = eDataSet.Full, FileFormat = Edubase.Services.Enums.eFileFormat.XLSX };

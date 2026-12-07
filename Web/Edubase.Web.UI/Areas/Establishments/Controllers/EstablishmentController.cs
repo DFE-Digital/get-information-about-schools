@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Configuration;
 using System.Linq;
 using System.Linq.Expressions;
 using System.Reflection;
@@ -9,6 +8,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.Extensions.Configuration;
 using AutoMapper;
 using Edubase.Common;
 using Edubase.Common.Config;
@@ -46,6 +46,7 @@ using ViewModel = Edubase.Web.UI.Models.EditEstablishmentModel;
 namespace Edubase.Web.UI.Areas.Establishments.Controllers
 {
     [Route("Establishments/Establishment")]
+    [Microsoft.AspNetCore.Mvc.Area("Establishments")]
     public class EstablishmentController : EduBaseController
     {
         private readonly ICachedLookupService _cachedLookupService;
@@ -57,6 +58,7 @@ namespace Edubase.Web.UI.Areas.Establishments.Controllers
         private readonly IExternalLookupService _externalLookupService;
         private readonly IUserDependentLookupService _lookupService;
         private readonly IGovernorsGridViewModelFactory _governorsGridViewModelFactory;
+        private readonly IConfiguration _configuration;
 
         private readonly ISecurityService _securityService;
         private readonly Lazy<string[]> _formKeys;
@@ -88,7 +90,8 @@ namespace Edubase.Web.UI.Areas.Establishments.Controllers
             ISecurityService securityService,
             IExternalLookupService externalLookupService,
             IUserDependentLookupService lookupService,
-            IGovernorsGridViewModelFactory governorsGridViewModelFactory)
+            IGovernorsGridViewModelFactory governorsGridViewModelFactory,
+            IConfiguration configuration)
         {
             _cachedLookupService = cachedLookupService;
             _establishmentReadService = establishmentReadService;
@@ -100,6 +103,7 @@ namespace Edubase.Web.UI.Areas.Establishments.Controllers
             _externalLookupService = externalLookupService;
             _lookupService = lookupService;
             _governorsGridViewModelFactory = governorsGridViewModelFactory;
+            _configuration = configuration ?? throw new ArgumentNullException(nameof(configuration));
 
             _formKeys = new Lazy<string[]>(
                 () => Request?.Form?.Keys.Select(x => x.GetPart(".")).Distinct().ToArray(),
@@ -359,7 +363,7 @@ namespace Edubase.Web.UI.Areas.Establishments.Controllers
 
             viewModel.Establishment = result.ReturnValue;
 
-            viewModel.ShowOfstedRatings = "true".Equals(ConfigurationManager.AppSettings["Feature_Ofsted_ShowRatings"]);
+            viewModel.ShowOfstedRatings = "true".Equals(_configuration["Feature_Ofsted_ShowRatings"], StringComparison.OrdinalIgnoreCase);
 
             viewModel.TabWarnings = new TabWarningsModel(viewModel.Establishment.TypeId);
 
@@ -1169,7 +1173,7 @@ namespace Edubase.Web.UI.Areas.Establishments.Controllers
                                                 select la.Code).FirstOrDefault();
             }
 
-            if (!Feature.IsEnabled("gias.iebt.status"))
+            if (!_configuration.GetValue<bool>("gias.iebt.status"))
             {
                 establishmentStatuses =
                     establishmentStatuses.Where(x => x.Name != "Deregistered as an independent school");

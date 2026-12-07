@@ -21,7 +21,7 @@ else if (Model.Results.Count > 0)
     <div class="search-results-header">
 
       <div class="top-pagination">
-            @Html.Partial("_GenericPagination", Model, new ViewDataDictionary
+            @await Html.PartialAsync("_GenericPagination", Model, new ViewDataDictionary(ViewData)
             {
                 {"resultsDescription", String.Concat("Showing ", @startResult, "-", @endResult, " of <span id='list-count'>", @Model.Count, "</span> establishments")},
                 {"maxPages", 5}
@@ -31,7 +31,7 @@ else if (Model.Results.Count > 0)
     </div>
     <hr class="govuk-section-break govuk-section-break--visible">
     <span class="gias-map-toggle-icon-container">
-        @helpers.MapButtonIcon()
+        @Helpers.MapButtonIcon()
     </span>
     <a href="#" class="js-enabled search-type-toggle icon-map" id="view-map">View on a map</a>
 
@@ -83,9 +83,9 @@ else if (Model.Results.Count > 0)
     if (Model.PageCount > 1)
     {
         <div class="lower-pagination push--bottom">
-            @Html.Partial("_GenericPagination", Model, new ViewDataDictionary { {"resultsDescription", String.Concat("Showing ", @startResult, "-", @endResult, " of <span id='list-count'>", @Model.Count, "</span> establishments")}, {"maxPages", 5} })
+            @await Html.PartialAsync("_GenericPagination", Model, new ViewDataDictionary(ViewData) { {"resultsDescription", String.Concat("Showing ", @startResult, "-", @endResult, " of <span id='list-count'>", @Model.Count, "</span> establishments")}, {"maxPages", 5} })
         </div>
-        @helpers.BackToTopLink()
+        @Helpers.BackToTopLink()
     }
 }
 else

@@ -29,7 +29,7 @@
 
     <div class="govuk-grid-row">
         <div class="govuk-grid-column-full">
-            @Html.Partial("_ValidationSummary", ViewData.ModelState)
+            @await Html.PartialAsync("_ValidationSummary", ViewData.ModelState)
 
             @if ((string)ViewData["academyTrustRoute"] == "secure-academy-trust")
             {
@@ -66,7 +66,7 @@
         {
             <div class="govuk-grid-row">
                 <div class="govuk-grid-column-full top-pagination">
-                    @Html.Partial("_GenericPagination", Model, new ViewDataDictionary
+                    @await Html.PartialAsync("_GenericPagination", Model, new ViewDataDictionary(ViewData)
                     {
                         {"resultsDescription", String.Concat("Showing ", @startResult, "-", @endResult, " of <span id='list-count'>", @Model.Count, "</span> establishments")},
                         {"maxPages", 5 }
@@ -95,7 +95,7 @@
                         {
                             <tr class="govuk-table__row">
                                 <td data-label="Name" class="govuk-table__cell">@Html.ActionLink(result.Name, "CreateAcademyTrust", "Group", new { companiesHouseNumber = result.Number, area = "Groups", academyTrustRoute = ViewData["academyTrustRoute"] }, null)</td>
-                                <td data-label="Companies House number" class="govuk-table__cell"><a href="@System.Configuration.ConfigurationManager.AppSettings["CompaniesHouseBaseUrl"]@result.Number" target="_blank">@result.Number (opens in new tab)</a></td>
+                                <td data-label="Companies House number" class="govuk-table__cell"><a href="@SiteConfiguration["CompaniesHouseBaseUrl"]@result.Number" target="_blank">@result.Number (opens in new tab)</a></td>
                                 <td data-label="Date incorporated" class="govuk-table__cell">@(result.IncorporationDate?.ToString("d MMMM yyyy"))</td>
                                 <td data-label="Address" class="govuk-table__cell">@(result.Address.ToString() ?? "Not recorded")</td>
                             </tr>
@@ -111,13 +111,13 @@
             <div class="govuk-grid-row">
                 <div class="govuk-grid-column-full">
                     <div class="lower-pagination">
-                        @Html.Partial("_GenericPagination", Model, new ViewDataDictionary
+                        @await Html.PartialAsync("_GenericPagination", Model, new ViewDataDictionary(ViewData)
                         {
                             {"resultsDescription", String.Concat("Showing ", @startResult, "-", @endResult, " of <span id='list-count'>", @Model.Count, "</span> establishments")},
                             {"maxPages", 5 }
                         })
                     </div>
-                    @helpers.BackToTopLink()
+                    @Helpers.BackToTopLink()
                 </div>
             </div>
         }

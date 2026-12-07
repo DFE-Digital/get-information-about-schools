@@ -30,7 +30,7 @@
 
 <div class="govuk-grid-row">
     <div class="govuk-grid-column-full">
-        @Html.Partial("_ValidationSummary", ViewData.ModelState)
+        @await Html.PartialAsync("_ValidationSummary", ViewData.ModelState)
 
         <h1 class="govuk-heading-xl">@(Model.Id == null ? "Create a new" : "Edit a") frequently asked questions entry</h1>
     </div>

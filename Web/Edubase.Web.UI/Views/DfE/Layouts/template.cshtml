@@ -3,14 +3,14 @@
 @using Microsoft.Extensions.Configuration
 @inject IConfiguration Configuration
 @{
-    Layout = "../../govuk/layouts/template.cshtml";
+    Layout = "~/Views/GOVUK/Layouts/template.cshtml";
     var version = typeof(HomeController).Assembly.GetName().Version;
 }
 
 
-@if (ViewContext.Controller.GetType().Name != nameof(NotificationsController))
+@if (!string.Equals(ViewContext.RouteData.Values["controller"]?.ToString(), "Notifications", StringComparison.OrdinalIgnoreCase))
 {
-    Html.RenderAction("BannersPartial", "Notifications", new { area = "" });
+    @await Component.InvokeAsync("NotificationBanners")
 }
 
 @section Head {

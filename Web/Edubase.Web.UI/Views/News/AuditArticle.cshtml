@@ -81,7 +81,7 @@
             </div>
 
             @{
-                var finalEvent = (eNewsArticleEvent)Enum.Parse(typeof(eNewsArticleEvent), Model.Articles.MaxBy(x => x.Version).First().AuditEvent, true);
+                var finalEvent = (eNewsArticleEvent)Enum.Parse(typeof(eNewsArticleEvent), MoreLinq.MoreEnumerable.MaxBy(Model.Articles, x => x.Version).First().AuditEvent, true);
                 if (finalEvent != eNewsArticleEvent.Delete)
                 {
                     <div class="govuk-grid-column-one-third gias-align-right">
@@ -146,7 +146,7 @@
                 }
             </tbody>
         </table>
-        @helpers.BackToTopLink()
+        @Helpers.BackToTopLink()
     }
 </div>
 }

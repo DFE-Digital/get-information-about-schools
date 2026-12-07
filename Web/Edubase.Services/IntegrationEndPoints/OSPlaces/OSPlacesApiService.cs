@@ -1,10 +1,10 @@
 using Edubase.Common;
+using Edubase.Common.Config;
 using Edubase.Common.Spatial;
 using Edubase.Services.Geo;
 using Edubase.Services.IntegrationEndPoints.OSPlaces.Models;
 using Polly;
 using System;
-using System.Configuration;
 using System.Linq;
 using System.Net.Http;
 using System.Net.Http.Formatting;
@@ -15,21 +15,21 @@ namespace Edubase.Services.IntegrationEndPoints.OSPlaces
 {
     public class OSPlacesApiService : IOSPlacesApiService
     {
-        private readonly string _apiKey = ConfigurationManager.AppSettings["OSPlacesApiKey"];
+        private readonly IApplicationConfiguration _configuration;
 
         private readonly HttpClient _osApiClient;
 
         private const string OSPlacesApiServicesTimeoutKey = "OSPlacesApiServices_Timeout";
 
-        private readonly IAsyncPolicy<HttpResponseMessage> RetryPolicy = PollyUtil.CreateRetryPolicy(
-            PollyUtil.CsvSecondsToTimeSpans(
-                ConfigurationManager.AppSettings["OSPlacesApiServices_RetryIntervals"]
-            ), OSPlacesApiServicesTimeoutKey
-        );
+        private readonly IAsyncPolicy<HttpResponseMessage> RetryPolicy;
 
-        public OSPlacesApiService(HttpClient httpClient)
+        public OSPlacesApiService(HttpClient httpClient, IApplicationConfiguration configuration)
         {
             _osApiClient = httpClient;
+            _configuration = configuration ?? throw new ArgumentNullException(nameof(configuration));
+            RetryPolicy = PollyUtil.CreateRetryPolicy(
+                PollyUtil.CsvSecondsToTimeSpans(configuration.Get("OSPlacesApiServices_RetryIntervals")),
+                OSPlacesApiServicesTimeoutKey, configuration);
         }
 
         public async Task<PlaceDto[]> SearchAsync(string text)
@@ -39,9 +39,15 @@ namespace Edubase.Services.IntegrationEndPoints.OSPlaces
 
             if (text != null && Regex.IsMatch(text, @"\b[A-Z]{1,2}[0-9][A-Z0-9]? [0-9][ABD-HJLNP-UW-Z]{2}\b", RegexOptions.IgnoreCase))
             {
+                var apiKey = _configuration.Get("OSPlacesApiKey");
+                if (string.IsNullOrWhiteSpace(apiKey))
+                {
+                    throw new InvalidOperationException("The OSPlacesApiKey configuration setting is required.");
+                }
+
                 using (var message = await RetryPolicy.ExecuteAsync(async () =>
                     {
-                        return await _osApiClient.GetAsync($"search/places/v1/postcode?postcode={text}&key={_apiKey}&output_srs=WGS84&dataset=DPA,LPI");
+                        return await _osApiClient.GetAsync($"search/places/v1/postcode?postcode={text}&key={apiKey}&output_srs=WGS84&dataset=DPA,LPI");
                     }))
                 {
                     if (!message.IsSuccessStatusCode)

@@ -23,7 +23,7 @@
             <ul class="govuk-list">
                 @foreach (var item in Model.MatchingLocations)
                 {
-                    <li>@LocationLink(item)</li>
+                    <li>@{ LocationLink(item); }</li>
                 }
             </ul>
 
@@ -32,7 +32,7 @@
         }
         else if (Model.MatchingLocations.Count == 1)
         {
-            <p>Did you mean @LocationLink(Model.MatchingLocations[0])?</p>
+            <p>Did you mean @{ LocationLink(Model.MatchingLocations[0]); }?</p>
             <a href="@Url.Action("Index", "Search", new {area = "", SelectedTab = SearchViewModel.Tab.Establishments, SearchType = eSearchType.Location})" class="govuk-button govuk-button--secondary">Back to search</a>
         }
         else
@@ -43,7 +43,8 @@
     </div>
 </div>
 
-@helper LocationLink(PlaceDto place)
+@{
+void LocationLink(PlaceDto place)
 {
     const string key = "LocationSearchModel.AutoSuggestValue";
     var queryValues = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(Context.Request.QueryString.Value ?? string.Empty);
@@ -56,8 +57,9 @@
         queryValues[SearchViewModel.BIND_ALIAS_STATUSIDS] = $"{(int)eLookupEstablishmentStatus.Open},{(int)eLookupEstablishmentStatus.OpenButProposedToClose}";
     }
 
-    <a href="@Url.Action("Index", "EstablishmentsSearch", new { area = "Establishments" })?@Microsoft.AspNetCore.Http.Extensions.QueryString.Create(queryValues).Value.TrimStart('?')">@place.Name</a>
+    <a href="@Url.Action("Index", "EstablishmentsSearch", new { area = "Establishments" })?@Microsoft.AspNetCore.Http.QueryString.Create(queryValues).Value.TrimStart('?')">@place.Name</a>
 
+}
 }
 
 @section BreadCrumbs

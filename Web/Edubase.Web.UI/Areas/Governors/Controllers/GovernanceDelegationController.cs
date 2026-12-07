@@ -10,6 +10,7 @@ using Edubase.Web.UI.Helpers;
 namespace Edubase.Web.UI.Areas.Governors.Controllers
 {
     [Route("Governors/GovernanceDelegation")]
+    [Microsoft.AspNetCore.Mvc.Area("Governors")]
     public class GovernanceDelegationController : Controller
     {
         private const string GROUP_EDIT_DELEGATION = "~/Groups/Group/Edit/{groupUId:int}/Governance/Delegation";

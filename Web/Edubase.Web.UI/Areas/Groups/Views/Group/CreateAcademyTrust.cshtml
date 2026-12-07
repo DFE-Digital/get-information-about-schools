@@ -27,7 +27,7 @@
 
 <div class="govuk-grid-row">
     <div class="govuk-grid-column-full">
-        @Html.Partial("_ValidationSummary", ViewData.ModelState)
+        @await Html.PartialAsync("_ValidationSummary", ViewData.ModelState)
         <h1 id="enter-academy-trust-details-heading" class="govuk-heading-xl">Enter academy trust details</h1>
     </div>
 </div>
@@ -64,7 +64,7 @@
                     <div class="govuk-summary-list__row">
                         <dt id="companies-house-number-key" class="govuk-summary-list__key">Companies House number</dt>
                         <dd id="companies-house-number-value" class="govuk-summary-list__value">
-                            <a href="@System.Configuration.ConfigurationManager.AppSettings["CompaniesHouseBaseUrl"]@Model.CompaniesHouseNumber" target="_blank" rel="noreferrer noopener">
+                            <a href="@SiteConfiguration["CompaniesHouseBaseUrl"]@Model.CompaniesHouseNumber" target="_blank" rel="noreferrer noopener">
                                 @Model.CompaniesHouseNumber (opens in new tab)</a>
                         </dd>
                     </div>
@@ -169,19 +169,21 @@
 {
     object GetAttributes(string cssClasses, bool? readOnly = null, int? maxlength = null)
     {
+        var attributes = new System.Collections.Generic.Dictionary<string, object>
+        {
+            ["class"] = cssClasses
+        };
+
+        if (readOnly == true)
+        {
+            attributes["disabled"] = "disabled";
+        }
+
         if (maxlength.HasValue)
         {
-            if (readOnly.HasValue && readOnly.Value)
-                return new { @class = cssClasses, @disabled = "disabled", maxlength = maxlength };
-
-            return new { @class = cssClasses, maxlength = maxlength };
+            attributes["maxlength"] = maxlength.Value;
         }
-        else
-        {
-            if (readOnly.HasValue && readOnly.Value)
-                return new { @class = cssClasses, @disabled = "disabled"};
 
-            return new { @class = cssClasses};
-        }
+        return attributes;
     }
 }

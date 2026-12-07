@@ -2,13 +2,49 @@ using System;
 using System.Configuration;
 using System.IO;
 using System.Security;
+using System.Threading.Tasks;
 using Edubase.Common.Cache;
+using Edubase.Common.Config;
+using Newtonsoft.Json;
 using Xunit;
 
 namespace Edubase.CommonUnitTests.Cache
 {
     public class CacheConfigTests
     {
+        [Fact]
+        public async Task HostedCacheConnectionFailuresPropagateWhenEnabled()
+        {
+            var configuration = new DictionaryApplicationConfiguration();
+            configuration["Environment"] = "dev";
+            var config = new CacheConfig(configuration) { IsExceptionPropagationEnabled = true };
+            using (var accessor = new CacheAccessor(new JsonConverterCollection(), config))
+            {
+                var exception = await Assert.ThrowsAsync<Exception>(() => accessor.InitialiseIfNecessaryAsync());
+
+                Assert.Equal("Cache server connection string was not set", exception.Message);
+                Assert.Equal(CacheAccessor.State.NotConnected, accessor.Status);
+            }
+        }
+
+        [Theory]
+        [InlineData("localdev", false)]
+        [InlineData("dev", true)]
+        public void InjectedConfigurationControlsRedisAndCacheDomain(string environment, bool centralCache)
+        {
+            var configuration = new DictionaryApplicationConfiguration();
+            configuration["Environment"] = environment;
+            configuration.SetConnectionString("Redis", "test-cache.invalid:6379");
+
+            var config = new CacheConfig(configuration);
+
+            Assert.Equal("test-cache.invalid:6379", config.ConnectionString);
+            Assert.Equal(centralCache, config.IsCentralCacheEnabled);
+            var domain = centralCache ? environment : environment + "_" + Environment.MachineName.ToLower();
+            Assert.Equal(domain, config.CacheDomain);
+            Assert.Equal(domain + "_testkey", config.ProcessKey("testkey"));
+        }
+
         [Fact]
         public void ConstructorUsesExpectedDefaultsWhenSettingsAreMissing()
         {

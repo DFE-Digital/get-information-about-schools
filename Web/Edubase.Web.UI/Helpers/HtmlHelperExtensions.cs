@@ -1,10 +1,12 @@
 using Edubase.Common;
 using Edubase.Services.Governors.Models;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Html;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Serialization;
 using System;
@@ -21,6 +23,14 @@ namespace Edubase.Web.UI.Helpers
     public static class HtmlHelperExtensions
     {
         private static readonly HtmlString EmptyHtml = new HtmlString(string.Empty);
+
+        public static string ToHtmlString(this IHtmlContent content)
+        {
+            ArgumentNullException.ThrowIfNull(content);
+            using var writer = new StringWriter();
+            content.WriteTo(writer, HtmlEncoder.Default);
+            return writer.ToString();
+        }
 
         public static HtmlString ValidationCssClassFor<TModel, TProperty>(
             this IHtmlHelper<TModel> htmlHelper,
@@ -184,12 +194,16 @@ namespace Edubase.Web.UI.Helpers
         {
             if (path == null)
             {
-                path = AppContext.BaseDirectory;
+                path = helper.ViewContext.HttpContext.RequestServices.GetRequiredService<IWebHostEnvironment>().ContentRootPath;
             }
 
             var files = Directory.GetFiles(Path.Combine(path, AssetsPath), expression).Select(Path.GetFileName).ToList();
+            if (files.Count != 1)
+            {
+                throw new InvalidOperationException($"Expected exactly one webpack asset matching '{expression}', but found {files.Count}. Rebuild frontend assets before starting the application.");
+            }
 
-            return files.Count == 1 ? $"/{AssetsPath}/{files[0]}" : "";
+            return $"/{AssetsPath}/{files[0]}";
         }
 
         public static IDictionary<string, object> GetHtmlAttributes(

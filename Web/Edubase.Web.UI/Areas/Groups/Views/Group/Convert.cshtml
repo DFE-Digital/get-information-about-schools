@@ -23,7 +23,7 @@
 }
 
 
-@Html.Partial("_ValidationSummary", ViewData.ModelState)
+@await Html.PartialAsync("_ValidationSummary", ViewData.ModelState)
 
 <h1 class="govuk-heading-xl">Convert single-academy trusts (SATs)</h1>
 
@@ -88,7 +88,7 @@ else
                         @if (Model.Details.CompaniesHouseNumber != null)
                         {
                     <dd class="govuk-summary-list__value">
-                        <a href="@System.Configuration.ConfigurationManager.AppSettings["CompaniesHouseBaseUrl"]@Model.Details.CompaniesHouseNumber" target="_blank">
+                        <a href="@SiteConfiguration["CompaniesHouseBaseUrl"]@Model.Details.CompaniesHouseNumber" target="_blank">
                             @Model.Details.CompaniesHouseNumber (opens in new tab)</a>
                     </dd>
                         }

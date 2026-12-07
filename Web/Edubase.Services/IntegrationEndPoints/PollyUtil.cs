@@ -1,5 +1,5 @@
 using System;
-using System.Configuration;
+using Edubase.Common.Config;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
@@ -16,12 +16,13 @@ namespace Edubase.Services.IntegrationEndPoints
         /// </summary>
         /// <param name="retryIntervals">Array of retry intervals (seconds).</param>
         /// <param name="settingsKey">key for timeout seconds.</param>
+        /// <param name="configuration">Application configuration.</param>
         /// <returns>
         /// A combined policy that retries faults and times out safely.
         /// </returns>
-        public static IAsyncPolicy<HttpResponseMessage> CreateRetryPolicy(TimeSpan[] retryIntervals, string settingsKey)
+        public static IAsyncPolicy<HttpResponseMessage> CreateRetryPolicy(TimeSpan[] retryIntervals, string settingsKey, IApplicationConfiguration configuration)
         {
-            var timeoutPolicy = CreateTimeoutPolicy(settingsKey);
+            var timeoutPolicy = CreateTimeoutPolicy(settingsKey, configuration);
 
             if (retryIntervals is null || retryIntervals.Length == 0)
             {
@@ -46,10 +47,13 @@ namespace Edubase.Services.IntegrationEndPoints
         /// Creates a timeout policy that cancels requests exceeding the configured time limit.
         /// </summary>
         /// <param name="settingsKey">Configuration key for timeout duration in seconds.</param>
+        /// <param name="configuration">Application configuration.</param>
         /// <returns>An asynchronous timeout policy for HTTP calls.</returns>
-        public static IAsyncPolicy<HttpResponseMessage> CreateTimeoutPolicy(string settingsKey)
+        public static IAsyncPolicy<HttpResponseMessage> CreateTimeoutPolicy(string settingsKey, IApplicationConfiguration configuration)
         {
-            if (!int.TryParse(ConfigurationManager.AppSettings[settingsKey], out var timeoutSeconds))
+            if (configuration == null) throw new ArgumentNullException(nameof(configuration));
+
+            if (!int.TryParse(configuration.Get(settingsKey), out var timeoutSeconds))
             {
                 timeoutSeconds = 10;
             }

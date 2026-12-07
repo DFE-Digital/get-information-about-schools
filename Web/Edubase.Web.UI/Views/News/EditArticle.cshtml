@@ -23,7 +23,7 @@
 
 <div class="govuk-grid-row">
     <div class="govuk-grid-column-two-thirds">
-        @Html.Partial("_ValidationSummary", ViewData.ModelState)
+        @await Html.PartialAsync("_ValidationSummary", ViewData.ModelState)
         <h1 class="govuk-heading-xl">@(Model.Id == null ? "Add" : "Edit") news article</h1>
     </div>
 </div>

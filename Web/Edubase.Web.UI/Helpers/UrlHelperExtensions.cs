@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Collections.Specialized;
 using System.ComponentModel;
-using System.Configuration;
 using System.Linq;
 using System.Text;
 using Edubase.Common;
@@ -11,6 +10,8 @@ using Microsoft.AspNetCore.Html;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.WebUtilities;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Edubase.Web.UI.Helpers
 {
@@ -36,7 +37,8 @@ namespace Edubase.Web.UI.Helpers
             var requestHeaderHost = request.Headers["X-Forwarded-Host"].ToString();
             if (!string.IsNullOrWhiteSpace(requestHeaderHost))
             {
-                var allowedForwardedHostNames = (ConfigurationManager.AppSettings["AllowedForwardedHostNames"] ?? string.Empty)
+                var configuration = helper.ActionContext.HttpContext.RequestServices.GetRequiredService<IConfiguration>();
+                var allowedForwardedHostNames = (configuration["AllowedForwardedHostNames"] ?? string.Empty)
                     .Split(',')
                     .Select(s => s.Trim())
                     .Where(s => !string.IsNullOrEmpty(s));

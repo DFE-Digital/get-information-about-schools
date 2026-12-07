@@ -1,5 +1,5 @@
-﻿using System;
-using System.Configuration;
+using System;
+using Edubase.Common.Config;
 
 namespace Edubase.Common.Cache
 {
@@ -32,14 +32,19 @@ namespace Edubase.Common.Cache
 
         public string CacheDomain { get; set; }
 
-        public CacheConfig()
+        public CacheConfig() : this(new ApplicationConfigurationFile())
         {
-            ConnectionString = ConfigurationManager.ConnectionStrings["Redis"]?.ConnectionString;
+        }
+
+        public CacheConfig(IApplicationConfiguration configuration)
+        {
+            if (configuration == null) throw new ArgumentNullException(nameof(configuration));
+            ConnectionString = configuration.GetConnectionString("Redis");
             Name = "Cache_" + Guid.NewGuid().ToString("N").ToUpper(); // useful for debugging purposes.
             IsDistributedCachingEnabled = true;
             IsAuditingEnabled = false; // useful for debugging purposes.
             IsCentralCacheEnabled = true;
-            CacheDomain = ConfigurationManager.AppSettings["Environment"] ?? string.Empty;
+            CacheDomain = configuration.Get("Environment") ?? string.Empty;
 
             if (CacheDomain.Equals("localdev", StringComparison.OrdinalIgnoreCase))
             {

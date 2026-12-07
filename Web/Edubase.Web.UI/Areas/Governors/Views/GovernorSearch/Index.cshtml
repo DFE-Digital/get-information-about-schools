@@ -38,7 +38,7 @@
         </div>
         <div class="gias-filter-toggle--container">
             <span class="gias-filter-toggle--icon">
-                @helpers.FilterIcon()
+                @Helpers.FilterIcon()
             </span>
             <a href="#gias-filter-container" role="button" id="gias-filter-toggle">Filters</a>
         </div>
@@ -122,7 +122,7 @@
                                     <option value="z" @Html.Conditional(Model.SortOption == Edubase.Services.Enums.eSortBy.NameAlphabeticalZA, "selected")>Alphabetical Z-A</option>
                                 </select>
                             </div>
-                            @helpers.FilterSkipLink()
+                            @Helpers.FilterSkipLink()
                         </div>
 
                         <div class="govuk-option-select js-collapsible" id="option-select-role-type" role="search">
@@ -157,7 +157,7 @@
                                         </div>
                                     </fieldset>
                                 </div>
-                                @helpers.FilterSkipLink()
+                                @Helpers.FilterSkipLink()
                             </div>
                         </div>
 
@@ -192,17 +192,17 @@
                                             }
                                         </div>
                                     </fieldset>
-                                    @helpers.FilterSkipLink()
+                                    @Helpers.FilterSkipLink()
                                 </div>
                             </div>
 
                         </div>
 
-                        @Selector("Local authority", GovernorSearchViewModel.BIND_ALIAS_LAIDS, Model.LocalAuthorities.OrderBy(x => x.Name), Model.SelectedLocalAuthorityIds, filterRefine: true, isExtraFilter: true)
+                        @{ Selector("Local authority", GovernorSearchViewModel.BIND_ALIAS_LAIDS, Model.LocalAuthorities.OrderBy(x => x.Name), Model.SelectedLocalAuthorityIds, filterRefine: true, isExtraFilter: true); }
 
                         <input type="submit" value="Update" class="govuk-button govuk-!-margin-top-2 gias-filter-submit js-hidden" id="filter-submit" />
-                        @Html.HiddenFor(!Model.GovernorSearchModel.Forename.IsEmpty(), x => x.GovernorSearchModel.Forename)
-                        @Html.HiddenFor(!Model.GovernorSearchModel.Surname.IsEmpty(), x => x.GovernorSearchModel.Surname)
+                        @Html.HiddenFor(!string.IsNullOrEmpty(Model.GovernorSearchModel.Forename), x => x.GovernorSearchModel.Forename)
+                        @Html.HiddenFor(!string.IsNullOrEmpty(Model.GovernorSearchModel.Surname), x => x.GovernorSearchModel.Surname)
                         @Html.HiddenFor(Model.GovernorSearchModel.IncludeHistoric, x => x.GovernorSearchModel.IncludeHistoric)
 
                         <div class="filter-additional-controls">
@@ -216,15 +216,15 @@
     </form>
     <form id="clear-filters-form" method="get" action="@Url.Action("Index", "GovernorSearch", new {area = "Governors"})">
         @Html.HiddenFor(Model.SortBy.HasValue, x => x.SortBy)
-        @Html.HiddenFor(!Model.GovernorSearchModel.Forename.IsEmpty(), x => x.GovernorSearchModel.Forename)
-        @Html.HiddenFor(!Model.GovernorSearchModel.Surname.IsEmpty(), x => x.GovernorSearchModel.Surname)
+        @Html.HiddenFor(!string.IsNullOrEmpty(Model.GovernorSearchModel.Forename), x => x.GovernorSearchModel.Forename)
+        @Html.HiddenFor(!string.IsNullOrEmpty(Model.GovernorSearchModel.Surname), x => x.GovernorSearchModel.Surname)
         @Html.HiddenFor(Model.GovernorSearchModel.IncludeHistoric, x => x.GovernorSearchModel.IncludeHistoric)        
     </form>
     <div role="alert" aria-live="assertive" id="results-notification" class="govuk-visually-hidden"></div>
     <h2 class="govuk-visually-hidden">Search results listing</h2>
     <div class="govuk-grid-column-two-thirds" id="results-container">
 
-        @{Html.RenderPartial("Partials/_GovernorSearchResults");}
+        @{await Html.RenderPartialAsync("Partials/_GovernorSearchResults");}
 
     </div>
 
@@ -237,7 +237,8 @@
 }
 
 
-@helper SearchWithin(string label)
+@{
+void SearchWithin(string label)
 {
     <div class="search-field-wrap">
         <label class="filter-searchwithin-label">
@@ -250,7 +251,7 @@
     </div>
 }
 
-@helper Selector(string label, string name, IEnumerable<LookupItemViewModel> items, List<int> selectedItems, string additionalClassName = "", bool isExtraFilter = false, bool filterRefine = false, bool closed = false)
+void Selector(string label, string name, IEnumerable<LookupItemViewModel> items, List<int> selectedItems, string additionalClassName = "", bool isExtraFilter = false, bool filterRefine = false, bool closed = false)
 {
     if (!closed)
     {
@@ -268,7 +269,7 @@
         </div>
         @if (filterRefine)
         {
-            @SearchWithin(@label)
+            SearchWithin(label);
         }
         <div class="options-container" id="">
             <div class="suggestion-target"></div>
@@ -296,7 +297,8 @@
                     </div>
                 </fieldset>
             </div>
-            @helpers.FilterSkipLink()
+            @Helpers.FilterSkipLink()
         </div>
     </div>
+}
 }

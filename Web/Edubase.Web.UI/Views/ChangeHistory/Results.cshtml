@@ -1,4 +1,3 @@
-@using System.Linq.Expressions
 @using Edubase.Common
 @model ChangeHistoryViewModel
 @{
@@ -82,7 +81,7 @@
         </div>
         <div class="gias-filter-toggle--container">
             <span class="gias-filter-toggle--icon">
-                @helpers.FilterIcon()
+                @Helpers.FilterIcon()
             </span>
             <a href="#gias-filter-container" role="button" id="gias-filter-toggle">Filters</a>
         </div>
@@ -135,7 +134,7 @@
                                             </div>
                                         </fieldset>
                                     </div>
-                                    @helpers.FilterSkipLink()
+                                    @Helpers.FilterSkipLink()
                                 </div>
                             </div>
                         </div>
@@ -144,11 +143,11 @@
                             if (!Model.SingleEstablishment)
                             {
                                 <div class="govuk-grid-column-one-third">
-                                    @Selector("Establishment type", ChangeHistoryViewModel.BIND_ALIAS_ESTABTYPEIDS, Model.EstablishmentTypes, Model.SelectedEstablishmentTypeIds, null)
+                                    @{ Selector("Establishment type", ChangeHistoryViewModel.BIND_ALIAS_ESTABTYPEIDS, Model.EstablishmentTypes, Model.SelectedEstablishmentTypeIds, null); }
                                 </div>
                             }
                             <div class="govuk-grid-column-one-third">
-                                @Selector("Updated fields", ChangeHistoryViewModel.BIND_ALIAS_FIELDS, Model.EstablishmentFields, Model.SelectedEstablishmentFields, null)
+                                @{ StringSelector("Updated fields", ChangeHistoryViewModel.BIND_ALIAS_FIELDS, Model.EstablishmentFields, Model.SelectedEstablishmentFields, null); }
                             </div>
                         }
                         else
@@ -156,15 +155,10 @@
                             if (!Model.SingleGroup)
                             {
                                 <div class="govuk-grid-column-one-third">
-                                    @Selector("Group type", ChangeHistoryViewModel.BIND_ALIAS_GROUPTYPEIDS, Model.GroupTypes, Model.SelectedGroupTypeIds, null)
+                                    @{ Selector("Group type", ChangeHistoryViewModel.BIND_ALIAS_GROUPTYPEIDS, Model.GroupTypes, Model.SelectedGroupTypeIds, null); }
                                 </div>
                             }
                         }
-                        @*@DropdownSelector("Suggested By", ChangeHistoryViewModel.BIND_ALIAS_SUGGESTED_BY, Model.SuggesterGroups, m => m.SuggestedBy)
-                    @if (Model.IsEstablishmentSearch)
-                    {
-                        @DropdownSelector("Approved By", ChangeHistoryViewModel.BIND_ALIAS_APPROVED_BY, Model.ApproverGroups, m => m.ApprovedBy)
-                    }*@
                         <div class="govuk-grid-column-full">
                             @* <div id="filter-additional-controls" class="filter-additional-controls"> *@
                             @*     <a href="#" class="add-clear-filters" id="clear-filters-additional" role="button">Clear all filters</a> *@
@@ -190,13 +184,14 @@
         }
         else
         {
-            Html.RenderPartial(Model.IsEstablishmentSearch ? "Partials/_EstablishmentResults" : "Partials/_GroupResults", Model);
+            await Html.RenderPartialAsync(Model.IsEstablishmentSearch ? "Partials/_EstablishmentResults" : "Partials/_GroupResults", Model);
         }
     </div>
 
 </div>
 
-@helper Selector(string label, string name, IEnumerable<LookupItemViewModel> items, List<int> selectedItems, string additionalClassName = "")
+@{
+void Selector(string label, string name, IEnumerable<LookupItemViewModel> items, List<int> selectedItems, string additionalClassName = "")
 {
     <div class="govuk-option-select js-collapsible @additionalClassName" data-closed-on-load="false"
          id="option-select-@label.ToLower().Replace(" ", "-").Replace("/", "-")" data-bind-alias="@name"
@@ -225,7 +220,7 @@
                         @foreach (var item in items)
                         {
                             <div class="govuk-checkboxes__item">
-                                <input name="@name" value="@item.Id" id="@(name)_@item.Id" class="js-filter-input trigger-result-update govuk-checkboxes__input" type="checkbox" @Html.Conditional(selectedItems.Contains(item.Id), "checked")/>
+                                <input name="@name" value="@item.Id" id="@(name)_@item.Id" class="js-filter-input trigger-result-update govuk-checkboxes__input" type="checkbox" checked="@(selectedItems.Contains(item.Id) ? "checked" : null)"/>
                                 <label for="@(name)_@item.Id" class="js-filter-label govuk-label govuk-checkboxes__label">
                                     @item
                                 </label>
@@ -234,13 +229,13 @@
                     </div>
                 </fieldset>
             </div>
-            @helpers.FilterSkipLink()
+            @Helpers.FilterSkipLink()
         </div>
     </div>
 }
 
 
-@helper Selector(string label, string name, IEnumerable<StringLookupItemViewModel> items, List<string> selectedItems, string additionalClassName = "")
+void StringSelector(string label, string name, IEnumerable<StringLookupItemViewModel> items, List<string> selectedItems, string additionalClassName = "")
 {
     <div class="govuk-option-select js-collapsible @additionalClassName" data-closed-on-load="false" id="option-select-@label.ToLower().Replace(" ", "-").Replace("/", "-")" data-bind-alias="@name" role="search">
         <div class="container-head js-container-head">
@@ -267,7 +262,7 @@
                         @foreach (var item in items)
                         {
                             <div class="govuk-checkboxes__item">
-                                <input name="@name" value="@item.Id" id="@(name)_@item.Id" class="js-filter-input trigger-result-update govuk-checkboxes__input" type="checkbox" @Html.Conditional(selectedItems.Contains(item.Id), "checked")/>
+                                <input name="@name" value="@item.Id" id="@(name)_@item.Id" class="js-filter-input trigger-result-update govuk-checkboxes__input" type="checkbox" checked="@(selectedItems.Contains(item.Id) ? "checked" : null)"/>
                                 <label for="@(name)_@item.Id" class="js-filter-label govuk-label govuk-checkboxes__label">
                                     @item
                                 </label>
@@ -276,31 +271,11 @@
                     </div>
                 </fieldset>
             </div>
-            @helpers.FilterSkipLink()
+            @Helpers.FilterSkipLink()
         </div>
     </div>
 }
 
-@helper DropdownSelector(string label, string name, IEnumerable<SelectListItem> items, Expression<Func<ChangeHistoryViewModel, string>> expression, string additionalClassName = "")
-{
-    <div class="govuk-option-select js-collapsible @additionalClassName" data-closed-on-load="false" id="option-select-@label.ToLower().Replace(" ", "-").Replace("/", "-")" data-bind-alias="@name">
-        <div class="container-head js-container-head">
-            <div class="option-select-label">@label</div>
-            <div class="js-selected-counter">
-                <span class="js-selected-counter-text"></span>
-
-            </div>
-        </div>
-        <div class="options-container" id="">
-            <div class="js-auto-height-inner">
-                <fieldset>
-                    <legend class="govuk-visually-hidden">Select an option below to filter the results- changing the selection will refresh the results</legend>
-                    @Html.DropDownListFor(expression, items, "Please select", new {@class = "form-control in-filters trigger-result-update"})
-                </fieldset>
-            </div>
-        </div>
-        @helpers.FilterSkipLink()
-    </div>
 }
 
 

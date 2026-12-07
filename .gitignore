@@ -16,7 +16,18 @@ bld/
 [Bb]in/
 [Oo]bj/
 
-DS_Store/
+.DS_Store
+
+# Local session artifacts and configuration
+/session-state/
+.env
+.env.*
+!.env.example
+!.env.sample
+!.env.template
+appsettings.Development.json
+appsettings.Local.json
+appsettings.*.Local.json
 
 # Roslyn cache directories
 *.ide/
@@ -128,10 +139,8 @@ publish/
 # Publish Web Output
 *.[Pp]ublish.xml
 *.azurePubxml
-## TODO: Comment the next line if you want to checkin your
-## web deploy settings but do note that will include unencrypted
-## passwords
-#*.pubxml
+# Machine-specific web deploy profiles can contain credentials
+*.pubxml
 
 # NuGet Packages Directory
 packages/*
@@ -163,6 +172,7 @@ ClientBin/
 *.dbmdl
 *.dbproj.schemaview
 *.pfx
+*.p12
 *.publishsettings
 node_modules/
 .vs/

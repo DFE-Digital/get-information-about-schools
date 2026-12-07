@@ -1,10 +1,9 @@
-@using System.Configuration
 @{
     ViewBag.Title = "Get Information about Schools";
     ViewBag.SiteSection = "help";
 
-    var fscpdServiceName = ConfigurationManager.AppSettings["FscpdServiceName"];
-    var fscpdHomeUrl = ConfigurationManager.AppSettings["FscpdHomeUrl"];
+    var fscpdServiceName = SiteConfiguration["FscpdServiceName"];
+    var fscpdHomeUrl = SiteConfiguration["FscpdHomeUrl"];
 }
 
 @section BreadCrumbs
@@ -156,6 +155,6 @@
             </li>
         </ul>
 
-        @helpers.BackToTopLink()
+        @Helpers.BackToTopLink()
     </div>
 </div>

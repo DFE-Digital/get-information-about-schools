@@ -299,7 +299,7 @@
     }
 
 
-    @if (Request.HttpMethod == "POST" && Model.Action != "cancel")
+    @if (Context.Request.Method == "POST" && Model.Action != "cancel")
     {
         <script nonce="@Html.ScriptNonce()">var isConfirmingChanges = true;</script>
     }

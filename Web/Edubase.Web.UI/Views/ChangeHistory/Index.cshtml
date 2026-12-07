@@ -21,7 +21,7 @@
     </div>
 }
 
-@Html.Partial("_ValidationSummary", ViewData.ModelState)
+@await Html.PartialAsync("_ValidationSummary", ViewData.ModelState)
 
 <h1 class="govuk-heading-xl">View establishment and group change history</h1>
 
@@ -73,7 +73,7 @@
                                 Enter name, <abbr title="Unique Reference Number">URN</abbr>, LAESTAB or UKPRN
                                 <a href="#name-reference-help" class="help-icon modal-link">
                                     <span class="govuk-visually-hidden">Help with reference numbers</span>
-                                    @helpers.DialogHiddenPrompt()
+                                    @Helpers.DialogHiddenPrompt()
                                 </a>
                             </label>
                             <div class="govuk-form-group">
@@ -199,7 +199,7 @@
                                         Enter name, Companies House number, Group <abbr title="Unique Identifier">UID</abbr>, ID or UKPRN
                                         <a href="#group-reference" class="help-icon modal-link">
                                             <span class="govuk-visually-hidden">Help with reference numbers</span>
-                                            @helpers.DialogHiddenPrompt()
+                                            @Helpers.DialogHiddenPrompt()
                                         </a>
                                     </label>
                                     <div class="govuk-form-group">
@@ -267,7 +267,7 @@
 
 
 @{
-    Html.RenderPartial("Partials/_Helptext");
+    await Html.RenderPartialAsync("Partials/_Helptext");
 }
 
 @section ViewScripts

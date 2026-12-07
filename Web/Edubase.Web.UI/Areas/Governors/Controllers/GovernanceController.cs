@@ -15,6 +15,7 @@ using Edubase.Web.UI.Helpers;
 namespace Edubase.Web.UI.Areas.Governors.Controllers
 {
     [Route("Governors/Governance")]
+    [Microsoft.AspNetCore.Mvc.Area("Governors")]
     public class GovernanceController : Controller
     {
         private const string EstabEditGovernanceMode = "~/Establishment/Edit/{establishmentUrn:int}/GovernanceMode";

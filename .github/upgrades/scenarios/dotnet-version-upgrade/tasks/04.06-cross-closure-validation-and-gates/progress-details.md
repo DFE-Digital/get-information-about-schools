@@ -81,3 +81,10 @@
 - No unresolved blocker remains for Task 04 closure validation itself.
 - Next task is release readiness (`05-release-readiness`).
 - Existing dependency/security warnings remain tracked outside this task’s closure objective and should be handled per release policy in Task 05/06.
+
+## 2026-12-03 review correction
+
+- The earlier statements that Task 04 has no unresolved closure blocker and Task 05 is next are superseded. The user requires all non-deferred coding and a locally running application before Task 04 completion.
+- The 25 November handover records 24 November results: `/about` returned HTTP 500 (missing view), `/` returned HTTP 500 (missing SQL configuration), and the successful solution build had 86 warnings. These are not evidence of full local application execution or parity.
+- Current source review confirms Razor compilation/source generation remain disabled, both appsettings files contain only minimal host settings, and legacy ConfigurationManager consumers and the previously noted production compile exclusions remain.
+- Remaining application migration work belongs to Task 04, not Task 05. Prior passing builds/tests remain historical evidence only. No build, test execution, application launch, SQL connection or deployment was performed during this documentation review.

@@ -42,7 +42,7 @@
     <div class="govuk-grid-column-full">
         <div class="gias-filter-toggle--container">
             <span class="gias-filter-toggle--icon">
-                @helpers.FilterIcon()
+                @Helpers.FilterIcon()
             </span>
             <a href="#gias-filter-container" role="button" id="gias-filter-toggle">Filters</a>
         </div>
@@ -73,7 +73,7 @@
                                     <option value="a" @Html.Conditional(Model.SortOption == Edubase.Services.Enums.eSortBy.NameAlphabeticalAZ, "selected")>Alphabetical A-Z</option>
                                     <option value="z" @Html.Conditional(Model.SortOption == Edubase.Services.Enums.eSortBy.NameAlphabeticalZA, "selected")>Alphabetical Z-A</option>
                                 </select>
-                                @helpers.FilterSkipLink()
+                                @Helpers.FilterSkipLink()
                             </div>
                         </div>
 
@@ -109,7 +109,7 @@
                                         </div>
                                     </fieldset>
                                 </div>
-                                @helpers.FilterSkipLink()
+                                @Helpers.FilterSkipLink()
                             </div>
                         </div>
 
@@ -148,7 +148,7 @@
                                             </div>
                                         </fieldset>
                                     </div>
-                                    @helpers.FilterSkipLink()
+                                    @Helpers.FilterSkipLink()
                                 </div>
                             </div>
                         }
@@ -157,8 +157,8 @@
                         </div>
 
                         <input type="submit" value="Update" class="govuk-button govuk-!-margin-top-2 gias-filter-submit js-hidden" id="filter-submit" />
-                        @Html.HiddenFor(!Model.GroupSearchModel.Text.IsEmpty(), x => x.GroupSearchModel.Text)
-                        @Html.HiddenFor(!Model.GroupSearchModel.AutoSuggestValue.IsEmpty(), x => x.GroupSearchModel.AutoSuggestValue)
+                        @Html.HiddenFor(!string.IsNullOrEmpty(Model.GroupSearchModel.Text), x => x.GroupSearchModel.Text)
+                        @Html.HiddenFor(!string.IsNullOrEmpty(Model.GroupSearchModel.AutoSuggestValue), x => x.GroupSearchModel.AutoSuggestValue)
 
                     </div>
 
@@ -168,14 +168,14 @@
     </form>
     <form id="clear-filters-form" method="get" action="@Url.Action("Index", "GroupSearch", new {area = "Groups"})">       
         @Html.HiddenFor(Model.SortBy.HasValue, x => x.SortBy)        
-        @Html.HiddenFor(!Model.GroupSearchModel.Text.IsEmpty(), x => x.GroupSearchModel.Text)
-        @Html.HiddenFor(!Model.GroupSearchModel.AutoSuggestValue.IsEmpty(), x => x.GroupSearchModel.AutoSuggestValue)        
+        @Html.HiddenFor(!string.IsNullOrEmpty(Model.GroupSearchModel.Text), x => x.GroupSearchModel.Text)
+        @Html.HiddenFor(!string.IsNullOrEmpty(Model.GroupSearchModel.AutoSuggestValue), x => x.GroupSearchModel.AutoSuggestValue)
     </form>
     <div role="alert" aria-live="assertive" id="results-notification" class="govuk-visually-hidden"></div>
     <h2 class="govuk-visually-hidden">Search results listing</h2>
     <div class="govuk-grid-column-two-thirds" id="results-container">
 
-        @{Html.RenderPartial("Partials/_GroupSearchResults");}
+        @{await Html.RenderPartialAsync("Partials/_GroupSearchResults");}
 
     </div>
 

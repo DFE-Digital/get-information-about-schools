@@ -15,7 +15,7 @@ else if (Model.Results.Count > 0)
 {
 
         <div class="top-pagination">
-            @Html.Partial("_GenericPagination", Model, new ViewDataDictionary
+            @await Html.PartialAsync("_GenericPagination", Model, new ViewDataDictionary(ViewData)
             {
                 {"resultsDescription", String.Concat("Showing ", @startResult, "-", @endResult, " of ", @Model.Count, " groups")},
                 {"maxPages", 5 }
@@ -36,7 +36,7 @@ else if (Model.Results.Count > 0)
                     <dd>
                         @if (result.CompaniesHouseNumber != null)
                         {
-                            <a href="@System.Configuration.ConfigurationManager.AppSettings["CompaniesHouseBaseUrl"]@result.CompaniesHouseNumber" target="_blank" rel="noopener noreferrer">
+                            <a href="@SiteConfiguration["CompaniesHouseBaseUrl"]@result.CompaniesHouseNumber" target="_blank" rel="noopener noreferrer">
                                 @result.CompaniesHouseNumber
                                 <text>(opens in new tab)</text>
                             </a>
@@ -53,13 +53,13 @@ else if (Model.Results.Count > 0)
     </ul>
 
     <div class="lower-pagination push--bottom">
-        @Html.Partial("_GenericPagination", Model, new ViewDataDictionary
+        @await Html.PartialAsync("_GenericPagination", Model, new ViewDataDictionary(ViewData)
         {
             {"resultsDescription", String.Concat("Showing ", @startResult, "-", @endResult, " of ", @Model.Count, " groups")},
             {"maxPages", 5 }
         })
     </div>
-    @helpers.BackToTopLink()
+    @Helpers.BackToTopLink()
 }
 else
 {

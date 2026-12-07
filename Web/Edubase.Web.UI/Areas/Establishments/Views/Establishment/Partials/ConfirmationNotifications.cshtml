@@ -4,16 +4,17 @@
 {
     if (Model.MediumPriorityEstablishmentConfirmationPending || Model.HighPriorityEstablishmentConfirmationPending)
     {
-        @RenderWarningBox("Establishment", Model.Establishment.ConfirmationUpToDate_LastConfirmationDate?.ToString("d MMMM yyyy") ?? "Not recorded", "EstablishmentConfirmUpToDate")
+        RenderWarningBox("Establishment", Model.Establishment.ConfirmationUpToDate_LastConfirmationDate?.ToString("d MMMM yyyy") ?? "Not recorded", "EstablishmentConfirmUpToDate");
     }
 
     if (Model.MediumPriorityGovernanceConfirmationPending || Model.HighPriorityGovernanceConfirmationPending)
     {
-        @RenderWarningBox("Governance", Model.Establishment.ConfirmationUpToDateGovernance_LastConfirmationDate?.ToString("d MMMM yyyy") ?? "Not recorded", "EstablishmentGovernanceConfirmUpToDate")
+        RenderWarningBox("Governance", Model.Establishment.ConfirmationUpToDateGovernance_LastConfirmationDate?.ToString("d MMMM yyyy") ?? "Not recorded", "EstablishmentGovernanceConfirmUpToDate");
     }
 }
 
-@helper RenderWarningBox(string type, string date, string route)
+@{
+void RenderWarningBox(string type, string date, string route)
 {
     <div class="govuk-notification-banner govuk-notification-banner--warning" role="region" aria-labelledby="govuk-notification-banner-title" data-module="govuk-notification-banner">
         <div class="govuk-notification-banner__header">
@@ -42,4 +43,5 @@
                 }
             </div>
     </div>
+}
 }

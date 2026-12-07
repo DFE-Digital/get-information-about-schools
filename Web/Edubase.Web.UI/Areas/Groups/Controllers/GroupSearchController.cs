@@ -20,6 +20,7 @@ using Newtonsoft.Json;
 namespace Edubase.Web.UI.Areas.Groups.Controllers
 {
     [Route("Groups/Search/{action=index}")]
+    [Microsoft.AspNetCore.Mvc.Area("Groups")]
     public class GroupSearchController : EduBaseController
     {
         IGroupReadService _groupReadService;

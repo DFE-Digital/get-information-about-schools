@@ -2,7 +2,36 @@
 
 Prepared: 25 November 2026. Validation evidence below is from 24 November, not a fresh test run.
 
-## Current status
+## Status correction (3 December 2026)
+
+Task 04 is incomplete: all non-deferred application migration coding and a locally running application, including appropriate placeholder JSON configuration and setup instructions, must be completed there. Task 05 must not progress until that gate is met. The historical Task 04 completion and Task 05 continuation statements below are superseded; retain their validation results as historical evidence only. See the updated [Task 04 review and next steps](.github/upgrades/scenarios/dotnet-version-upgrade/tasks/04-net10-application-migration/task.md#current-review-and-remaining-work-2026-12-03). No fresh build, test execution or runtime verification was performed for this correction.
+
+## Latest implementation status (4 December 2026)
+
+- Latest live follow-up: user confirmed backend lookup works following restoration of original claim-only sa_user_id semantics (anonymous header empty, not ANON). Subsequent missing EstablishmentsSearch Index view traced to absent Core Area metadata. Native Area attributes added to all 16 area controllers without changing URL templates; discovered MVC descriptors now resolve compiled search views in Establishments/Groups/Governors. Native UI build and 55 focused Razor/backend-activation/establishment-search tests passed. No full UI/live page-render claim; restart and retry locally. Task 04 open, Task 05 blocked, tracker and user Development settings untouched.
+- Subsequent credential simplification: at user direction only TexunaApiUsername/TexunaApiPassword are supported for main-backend credentials; legacy api keys/object removed. Lookup/governor individual fallbacks preserved; acceptance XML password reader updated. Rename old Azure/user-secret/environment/acceptance credential keys before use. Native UI/AcceptanceTests builds and 57 targeted UI tests passed. User Development overrides untouched. This supersedes earlier credential-alias/precedence notes.
+- Subsequent integration retirement: at user direction removed optional FB/FSCPD Basic auth settings/handling and the unused external Ofsted implementation/interface/registration/settings/dependency. Backend auth and backend-provided Ofsted links/ratings/feature flags remain. No Ofsted endpoint is needed to activate the controllers. Native UI build, 358 full Services tests and 127 targeted UI integration/controller/report-link tests passed. No full UI rerun claimed; existing Development overrides are untouched. See latest Task 04 progress; earlier external-Ofsted/optional-auth inventory is superseded.
+- Subsequent configured-value correction: verified the supplied timeout/retry/session/feature/CSP values are the actual original .NET 4.8 Web.config values, not merely environment choices. Base JSON now restores governor 45, FB/FSCPD/Azure 2, original retry sequences, 59-minute session, true sen/suspended flags and exact original CSP. Runtime fallbacks are unchanged; base secret placeholders and user Development overrides are untouched. Native UI build and 38 focused parity/backend cases passed; all 13 checked values independently match original XML. This supersedes conflicting template-default/CSP/session rationale below. See the latest Task 04 progress section.
+- Backend wiring now connects scoped main/lookup/governor clients and wrappers to the domain/controller graph, supporting helpers and all ten SQL-only repositories. Cache/blob consumers read host settings; hosted distributed session remains separate. Original backend timeout and individual address/credential fallback flexibility is restored; governor timeout 45 is a supported override, not the original 30-second fallback.
+- Compared the supplied successful manual JSON: root AppSettings nesting is not this host's schema; credential aliases and canonical AzureMapsUrl are supported, source-IP/logging/dotted flags restored, reference environment-specific timeout/retry/feature/session/auth/CSP values are not blindly copied. See the [complete comparison](.github/upgrades/scenarios/dotnet-version-upgrade/tasks/02.01-config-surface-mapping/configuration-mapping.md#comparison-with-the-supplied-manual-migration-json-4-december-2026). Local frontend commands remain buildDev/buildDevWatch; buildCi is production/CI.
+- Native UI/Common test builds succeeded. Fresh passing tests: **945 UI, 123 Texuna, 359 Services and 6 focused Common cache cases**, zero failures/skips. Existing warnings and the AutoMapper pin remain; no package changes/suppressions.
+- A real Development host completed trusted HTTPS download-progress polling through a loopback-only backend with synthetic basic auth and verified user/source-IP headers; exact response JSON, health **200** and HTTP redirect **307** passed. Both hosts were stopped. This demonstrates real host-to-wrapper-to-backend wiring, not actual development backend/SQL connectivity. SQL-backed homepage/About and representative full journeys remain unverified.
+- Remaining Task 04 work includes non-deferred legacy Admin retirement, Application Insights provider/export and error-pipeline work, applicable hosted session, exclusion/adapter and SOAP/WSDL/file/route/serialization cleanup, actual SQL/backend/third-party/browser/contract verification and required warning gates. Existing Account/OData/acceptance deferrals remain scoped. Optional external maps/analytics origins still need approved CSP settings and browser checks.
+- **Task 04 remains open; Task 05 remains blocked.** The manually repaired tracker remains untouched; no workflow state mutations, publishing, deployment or commits. See [current Task 04 evidence and next steps](.github/upgrades/scenarios/dotnet-version-upgrade/tasks/04-net10-application-migration/progress-details.md#backend-configuration-parity-and-wiring-2026-12-04).
+
+## Previous implementation status (3 December 2026)
+
+- Configuration follow-up: base JSON now includes backend API addresses/credentials and third-party public/API URLs, display names, timeouts/retries, cache settings and connection-string placeholders. Development JSON inherits these groups. Relevant services/public links read host configuration, with validated named backend clients and typed third-party registrations; README and configuration mapping document the complete inventory and explicit pending/retired surfaces. No credentials or real environment endpoints were copied.
+- Fresh validation after that correction: native Web.UI build succeeded; **920 Web.UI tests and 359 Services tests passed**, with no failures/skips. A real host with blank SQL/backend addresses served trusted HTTPS health (200) and HTTP redirect (307), then was stopped. This is liveness/configuration evidence only, not working backend/SQL journeys. Remaining Texuna domain DI, non-deferred legacy configuration consumers and broader Task 04 runtime work remain.
+- Standard Razor build/publish compilation is restored across the view surface without view exclusions. Shared imports/helpers, local Razor functions, asynchronous partials, notification component rendering and area view fallback have been ported.
+- Before the configuration follow-up, Web.UI built successfully with **904 passing tests**, including 11 Razor/local-setup regression cases. Actual compiled About/layout/banner HTML renders in tests with the SQL banner repository mocked; this does not establish database connectivity.
+- JSON files now contain empty configuration placeholders; local user-secrets, HTTPS and Development session setup are documented in README.md.
+- A real Development host served HTTPS health/CSS/JavaScript with 200 responses and redirected HTTP to HTTPS with 307. **Live About and homepage still return 500 with intentionally blank SQL configuration.** About now reaches the SQL-backed notification component instead of failing view lookup. Approved development SQL/schema/data and the remaining Task 04 configuration/DI/runtime work are still required.
+- **Task 04 remains open; Task 05 remains blocked.** The manually repaired tracker was preserved without workflow regeneration. Existing warnings and the agreed deferrals remain; no publishing, deployment or commit was performed in this slice.
+- See [latest Task 04 implementation evidence](.github/upgrades/scenarios/dotnet-version-upgrade/tasks/04-net10-application-migration/progress-details.md#latest-implementation-evidence-2026-12-03).
+- See [configuration completeness evidence](.github/upgrades/scenarios/dotnet-version-upgrade/tasks/04-net10-application-migration/progress-details.md#configuration-completeness-correction-2026-12-03) and [key mapping/defaults](.github/upgrades/scenarios/dotnet-version-upgrade/tasks/02.01-config-surface-mapping/configuration-mapping.md#implemented-json-inventory-3-december-2026).
+
+## Historical status (25 November 2026)
 
 - Branch: `copilot/upgrade-dot-net-10`.
 - This session continued an existing upgrade; it did not perform the whole migration from scratch.
@@ -77,7 +106,9 @@ Local artifact: `Web\Edubase.Web.UI\bin\release-candidate.zip`, 18706458 bytes.
 SHA-256: `99716AB14D937DD430733CA8385443DC4B53BDBAE61B270541068BB418CB9703`.
 This ignored/local ZIP is not an approved release. Regenerate after changes; it may not exist in a fresh clone.
 
-## Remaining work, in recommended order
+## Historical remaining-work recommendations (25 November 2026)
+
+The latest 4 December status and Task 04 record above supersede these recommendations where Razor/backend wiring is now implemented. Task 05 release work must still wait for full Task 04 completion.
 
 ### 1. Restore Razor rendering (does not require SQL)
 

@@ -1,5 +1,5 @@
 using System;
-using System.Configuration;
+using Edubase.Common.Config;
 using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
@@ -14,6 +14,7 @@ namespace Edubase.Services.ExternalLookup
     public class FSCPDService : IFSCPDService
     {
         private readonly HttpClient _client;
+        private readonly IApplicationConfiguration _configuration;
 
         private const string MatAddress = "multi-academy-trust";
 
@@ -21,15 +22,15 @@ namespace Edubase.Services.ExternalLookup
 
         private const string FBServiceTimeoutKey = "FscpdClient_Timeout";
 
-        private readonly IAsyncPolicy<HttpResponseMessage> RetryPolicy = PollyUtil.CreateRetryPolicy(
-            PollyUtil.CsvSecondsToTimeSpans(
-                ConfigurationManager.AppSettings["FscpdClient_RetryIntervals"]
-            ), FBServiceTimeoutKey
-        );
+        private readonly IAsyncPolicy<HttpResponseMessage> RetryPolicy;
 
-        public FSCPDService(HttpClient client)
+        public FSCPDService(HttpClient client, IApplicationConfiguration configuration)
         {
             _client = client;
+            _configuration = configuration ?? throw new ArgumentNullException(nameof(configuration));
+            RetryPolicy = PollyUtil.CreateRetryPolicy(
+                PollyUtil.CsvSecondsToTimeSpans(configuration.Get("FscpdClient_RetryIntervals")),
+                FBServiceTimeoutKey, configuration);
         }
 
         private string GetCollection(bool mat)
@@ -72,7 +73,7 @@ namespace Edubase.Services.ExternalLookup
             }
             else
             {
-                var cacheTime = ConfigurationManager.AppSettings["FscpdCacheHours"].ToInteger() ?? 8;
+                var cacheTime = _configuration.Get("FscpdCacheHours").ToInteger() ?? 8;
                 var request = HeadRestRequest(urn, name, collection);
 
                 request.Headers.UserAgent.Add(productValue);

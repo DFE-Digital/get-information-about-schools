@@ -1,0 +1,12 @@
+{
+  "profiles": {
+    "Edubase.Web.UIUnitTests": {
+      "commandName": "Project",
+      "launchBrowser": true,
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development"
+      },
+      "applicationUrl": "https://localhost:62665;http://localhost:62666"
+    }
+  }
+}

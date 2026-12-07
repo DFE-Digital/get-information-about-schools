@@ -130,6 +130,7 @@
     @{
         // Preserve page-origin semantics without relying on legacy MVC request-context helpers.
         var currentUrl = $"{Context.Request.Scheme}://{Context.Request.Host}{Context.Request.PathBase}{Context.Request.Path}{Context.Request.QueryString}";
+        var currentPathAndQuery = $"{Context.Request.PathBase.ToUriComponent()}{Context.Request.Path.ToUriComponent()}{Context.Request.QueryString}";
     }
 
     <div id="app">
@@ -267,13 +268,13 @@
                         @if (User.Identity?.IsAuthenticated == true)
                         {
                             <li class="govuk-service-navigation__item" style="margin-left: auto;">
-                                @Html.ActionLink("Sign out", "LogOff", "Account", new { area = "", returnUrl = currentUrl.PathAndQuery }, new { id = "logout-link", Class = "govuk-service-navigation__link", rel = "nofollow" })
+                                @Html.ActionLink("Sign out", "LogOff", "Account", new { area = "", returnUrl = currentPathAndQuery }, new { id = "logout-link", Class = "govuk-service-navigation__link", rel = "nofollow" })
                             </li>
                         }
                         else
                         {
                             <li class="govuk-service-navigation__item" style="margin-left: auto;">
-                                @Html.ActionLink("Sign in", "LogIn", "Account", new { area = "", returnUrl = currentUrl.PathAndQuery }, new { id = "login-link", Class = "govuk-service-navigation__link", rel = "nofollow" })
+                                @Html.ActionLink("Sign in", "LogIn", "Account", new { area = "", returnUrl = currentPathAndQuery }, new { id = "login-link", Class = "govuk-service-navigation__link", rel = "nofollow" })
                             </li>
                         }
                     </ul>
@@ -288,7 +289,7 @@
     <!--end global-header-bar-->
 
     <div class="govuk-width-container govuk-width-container">
-        @(Html.Partial("../govuk/partials/phase/beta"))
+        @(await Html.PartialAsync("../govuk/partials/phase/beta"))
         @RenderSection("BackLink", false)
         @RenderSection("BreadCrumbs", false)
         @RenderBody()

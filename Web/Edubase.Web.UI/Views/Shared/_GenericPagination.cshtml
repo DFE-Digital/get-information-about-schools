@@ -45,7 +45,7 @@
             @if (currentPage > 0)
             {
                 <li>
-                    <a href="@Url.Current(new {startIndex = ((currentPage - 1) * Model.PageSize), Count = Model.Count})" class="pagination-prev" aria-label="Previous page"><< Previous</a>
+                    <a href="@Url.Current(new {startIndex = ((currentPage - 1) * Model.PageSize), Count = Model.Count})" class="pagination-prev" aria-label="Previous page">&lt;&lt; Previous</a>
                 </li>
             }
 

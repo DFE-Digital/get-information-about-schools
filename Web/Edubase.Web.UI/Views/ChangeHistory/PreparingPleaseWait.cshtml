@@ -43,12 +43,12 @@
 
             <div aria-live="polite" class="gias-wait-mask gias-wait-mask--inline">
                 <p class="govuk-visually-hidden">Please wait</p>
-                @helpers.CssSpinner()
+                @Helpers.CssSpinner()
             </div>
         </div>
     </div>
     <div class="govuk-grid-column-full govuk-!-padding-top-8">
-        @{ var cancelQuery = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(Context.Request.QueryString.Value ?? string.Empty); cancelQuery.Remove("DownloadFormat"); var cancelQueryValue = Microsoft.AspNetCore.Http.Extensions.QueryString.Create(cancelQuery).Value; }
+        @{ var cancelQuery = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(Context.Request.QueryString.Value ?? string.Empty); cancelQuery.Remove("DownloadFormat"); var cancelQueryValue = Microsoft.AspNetCore.Http.QueryString.Create(cancelQuery).Value; }
         <a href=@(string.IsNullOrEmpty(cancelQueryValue) ? Url.RouteUrl("ChangeHistorySearch") : $"{Url.RouteUrl("ChangeHistorySearch")}?{cancelQueryValue.TrimStart('?')}") class="govuk-button govuk-button--secondary" data-module="govuk-button">Cancel</a>
     </div>
 </div>

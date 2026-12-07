@@ -31,7 +31,7 @@
 
 <div class="tab-content">
 
-    @using (Html.BeginForm("EditDetails", "Group", new { area = "Groups" }, FormMethod.Post, new { @id = "edit-group-details" }))
+    @using (Html.BeginForm("EditDetails", "Group", new { area = "Groups" }, FormMethod.Post, antiforgery: false, htmlAttributes: new { @id = "edit-group-details" }))
     {
         @Html.AntiForgeryToken()
         @Html.HiddenFor(x => x.GroupUId)
@@ -54,7 +54,7 @@
             @Html.HiddenFor(x => x.CloseAndMarkAsCreatedInError)
             <div class="govuk-grid-row">
                 <div class="govuk-grid-column-full">
-                    @Html.Partial("Partials/_ConfirmChanges")
+                    @await Html.PartialAsync("Partials/_ConfirmChanges")
                     @Html.Hidden(nameof(Model.ChangesAcknowledged), true)
 
                     <div class="button-row govuk-!-padding-top-8">
@@ -274,7 +274,7 @@
 
             <div class="govuk-grid-row">
                 <div class="govuk-grid-column-full">
-                    @Html.Partial("Warnings")
+                    @await Html.PartialAsync("Warnings")
                 </div>
             </div>
         </div>

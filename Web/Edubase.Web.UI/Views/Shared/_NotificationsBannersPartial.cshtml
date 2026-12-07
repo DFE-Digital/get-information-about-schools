@@ -2,6 +2,6 @@
 
 @foreach (var banner in Model.Banners)
 {
-    {Html.RenderPartial("_NotificationBannerPartial", banner, new ViewDataDictionary(this.ViewData) { { "finalBanner", banner.RowKey == Model.Banners.Last().RowKey } });}
+    @await Html.PartialAsync("_NotificationBannerPartial", banner, new ViewDataDictionary(ViewData) { ["finalBanner"] = banner.RowKey == Model.Banners.Last().RowKey })
 }
 

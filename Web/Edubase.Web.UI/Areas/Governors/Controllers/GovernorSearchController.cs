@@ -22,6 +22,7 @@ using Newtonsoft.Json;
 namespace Edubase.Web.UI.Areas.Governors.Controllers
 {
     [Route("Governors/Search/{action=index}")]
+    [Microsoft.AspNetCore.Mvc.Area("Governors")]
     public class GovernorSearchController : EduBaseController
     {
         private IGovernorDownloadService _governorDownloadService;

@@ -3,6 +3,7 @@ using System.Data.Common;
 using System.Data.Entity;
 using System.Data.Entity.SqlServer;
 using Edubase.Data;
+using Edubase.Data.Repositories;
 using Edubase.Data.Repositories.EF;
 using Edubase.Web.UI.Controllers.Api;
 using Edubase.Web.UI.Helpers.ModelBinding;
@@ -29,14 +30,28 @@ public static class CoreServiceRegistration
 
         services.AddRouting();
         services.AddHttpContextAccessor();
+        services.AddWebUiIntegrationServices(configuration);
+        services.AddWebUiBackendServices();
         services.AddScoped<DbConnection>(_ => new Microsoft.Data.SqlClient.SqlConnection(SqlLaNameCodeRepository.BuildConnectionString(configuration)));
         services.AddScoped<FrontEndDbContext>();
         services.AddScoped<INewsArticleRepository, SqlNewsArticleRepository>();
+        services.AddScoped<INotificationBannerRepository, SqlNotificationBannerRepository>();
+        services.AddScoped<IUserPreferenceRepository, SqlUserPreferenceRepository>();
+        services.AddScoped<ITokenRepository, SqlTokenRepository>();
+        services.AddScoped<ILocalAuthoritySetRepository, SqlLocalAuthoritySetRepository>();
+        services.AddScoped<IGlossaryRepository, SqlGlossaryItemRepository>();
+        services.AddScoped<IFaqGroupRepository, SqlFaqGroupRepository>();
+        services.AddScoped<IFaqItemRepository, SqlFaqItemRepository>();
+        services.AddScoped<INotificationTemplateRepository, SqlNotificationTemplateRepository>();
+        services.AddScoped<IDataQualityStatusRepository, SqlDataQualityStatusRepository>();
         services.AddControllersWithViews(options =>
         {
             CoreFilterConfig.RegisterGlobalFilters(options);
             options.ValueProviderFactories.Insert(0, new BindAliasValueProviderFactory());
             options.ValueProviderFactories.Add(new TokenValueProviderFactory());
+        }).AddRazorOptions(options =>
+        {
+            options.AreaViewLocationFormats.Insert(2, "/Views/{1}/{0}.cshtml");
         });
 
         services.AddSession(options =>

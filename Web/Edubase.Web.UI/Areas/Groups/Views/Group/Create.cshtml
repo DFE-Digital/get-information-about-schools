@@ -25,7 +25,7 @@
 }
 <div class="govuk-grid-row">
     <div class="govuk-grid-column-full">
-        @Html.Partial("_ValidationSummary", ViewData.ModelState)
+        @await Html.PartialAsync("_ValidationSummary", ViewData.ModelState)
         <h1 id="@StringUtils.ElementIdFormat(string.Concat(Model.PageTitle, "s"))" class="govuk-heading-xl">@string.Concat(Model.PageTitle, "s")</h1>
     </div>
 </div>
@@ -156,7 +156,7 @@
 
     <div class="govuk-grid-row">
         <div class="govuk-grid-column-full">
-            @Html.Partial("Warnings")
+            @await Html.PartialAsync("Warnings")
         </div>
     </div>
 }

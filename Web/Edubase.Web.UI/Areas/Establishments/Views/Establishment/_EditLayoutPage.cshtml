@@ -6,7 +6,7 @@
     ViewBag.bodyClasses = "create-edit school-details";
     ViewBag.hideLogo = true;
     ViewBag.Title = string.Concat(!ViewData.ModelState.IsValid ? "Error: " : string.Empty, "Edit establishment");
-    Layout = "~/Views/Dfe/Layouts/template.cshtml";
+    Layout = "~/Views/DfE/Layouts/template.cshtml";
 }
 
 @section BreadCrumbs
@@ -25,7 +25,7 @@
 
 @if (!IsSectionDefined("validation"))
 {
-    @Html.Partial("_ValidationSummary", ViewData.ModelState);
+    @await Html.PartialAsync("_ValidationSummary", ViewData.ModelState)
 }
 else
 {

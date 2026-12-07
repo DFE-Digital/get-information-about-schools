@@ -3,7 +3,7 @@ using CompaniesHouse.Request;
 using Edubase.Services.Domain;
 using Edubase.Services.IntegrationEndPoints.CompaniesHouse.Models;
 using System;
-using System.Configuration;
+using Edubase.Common.Config;
 using System.Linq;
 using System.Threading.Tasks;
 
@@ -12,6 +12,13 @@ namespace Edubase.Services.IntegrationEndPoints.CompaniesHouse
     public class CompaniesHouseService : ICompaniesHouseService
     {
         private const int COMPANIES_HOUSE_SIZE_LIMIT = 400;
+
+        private readonly IApplicationConfiguration _configuration;
+
+        public CompaniesHouseService(IApplicationConfiguration configuration)
+        {
+            _configuration = configuration ?? throw new ArgumentNullException(nameof(configuration));
+        }
 
         public async Task<PagedDto<CompanyProfile>> SearchByCompaniesHouseNumber(string number)
         {
@@ -56,7 +63,11 @@ namespace Edubase.Services.IntegrationEndPoints.CompaniesHouse
 
         private CompaniesHouseClient GetCompaniesHouseClient()
         {
-            var key = ConfigurationManager.AppSettings["CompaniesHouseApiKey"];
+            var key = _configuration.Get("CompaniesHouseApiKey");
+            if (string.IsNullOrWhiteSpace(key))
+            {
+                throw new InvalidOperationException("The CompaniesHouseApiKey configuration setting is required.");
+            }
             var settings = new CompaniesHouseSettings(key);
             var client = new CompaniesHouseClient(settings);
             return client;

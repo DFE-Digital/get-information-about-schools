@@ -18,6 +18,7 @@ namespace Edubase.Web.UI.Areas.Establishments.Controllers
     using R = Services.Security.EdubaseRoles;
 
     [Route("Establishments"), MvcAuthorizeRoles(AuthorizedRoles.CanBulkAssociateEstabs2Groups)]
+    [Microsoft.AspNetCore.Mvc.Area("Establishments")]
     public class BulkAssociateEstabs2GroupsController : EduBaseController
     {
         private const string ViewName = "BulkAssociateEstabs2Groups";

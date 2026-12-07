@@ -22,7 +22,8 @@
     </div>
 }
 
-@helper ExitMailEditBackLink()
+@{
+void ExitMailEditBackLink()
 {
     <div class="govuk-grid-row">
         <div class="govuk-grid-column-full">
@@ -31,9 +32,10 @@
         </div>
     </div>
 }
+}
 @if (!Model.IsUpdatingEmailFields.GetValueOrDefault())
 {
-  @ExitMailEditBackLink()
+  ExitMailEditBackLink();
 
   <div class="govuk-grid-row">
         <div class="govuk-grid-column-three-quarters">
@@ -139,7 +141,7 @@
 else
 {
     @Html.HiddenFor(x => x.IsUpdatingEmailFields)
-    @ExitMailEditBackLink()
+    ExitMailEditBackLink();
 
     <div class="govuk-grid-row">
         <div class="govuk-grid-column-two-thirds">

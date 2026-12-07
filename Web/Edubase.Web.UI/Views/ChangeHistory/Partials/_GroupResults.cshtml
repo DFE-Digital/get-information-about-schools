@@ -35,7 +35,7 @@
 @if (Model.Items.Any())
 {
     <div>
-        @Html.Partial("_GenericPaginationV2", Model)
+        @await Html.PartialAsync("_GenericPaginationV2", Model)
     </div>
     <table class="govuk-table gias-table sortable-table change-history-table" id="changes-table">
         <caption class="govuk-visually-hidden">Group change history search results</caption>
@@ -131,9 +131,9 @@
         </tbody>
     </table>
     <div class="lower-pagination push--bottom">
-        @Html.Partial("_GenericPaginationV2", Model)
+        @await Html.PartialAsync("_GenericPaginationV2", Model)
     </div>
-    @helpers.BackToTopLink()
+    @Helpers.BackToTopLink()
 }
 else
 {

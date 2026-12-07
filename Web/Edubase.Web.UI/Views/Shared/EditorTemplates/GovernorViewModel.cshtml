@@ -4,30 +4,31 @@
 
 @if (EnumSets.eGovernanceProfessionalRoles.Contains(Model.GovernorRole))
 {
-    @DisplayGid()
-    @DisplayName()
-    @DisplayDateOfBirth()
-    @DisplayPostcode()
-    @DisplayTelephoneNumber()
-    @DisplayEmail()
-    @DisplayAppointmentDates()
+    DisplayGid();
+    DisplayName();
+    DisplayDateOfBirth();
+    DisplayPostcode();
+    DisplayTelephoneNumber();
+    DisplayEmail();
+    DisplayAppointmentDates();
 }
 else
 {
-    @DisplayName()
-    @IsOriginalSignatoryMember()
-    @IsOriginalChairOfTrustees()
-    @DisplayGid()
-    @DisplayAppointingBody()
-    @DisplayAppointmentDates()
-    @DisplayEmail()
-    @DisplayPostcode()
-    @DisplayDateOfBirth()
-    @DisplayPreviousName()
-    @DisplayTelephoneNumber()
+    DisplayName();
+    IsOriginalSignatoryMember();
+    IsOriginalChairOfTrustees();
+    DisplayGid();
+    DisplayAppointingBody();
+    DisplayAppointmentDates();
+    DisplayEmail();
+    DisplayPostcode();
+    DisplayDateOfBirth();
+    DisplayPreviousName();
+    DisplayTelephoneNumber();
 }
 
-@helper DisplayGid()
+@{
+void DisplayGid()
 {
     if (Model.DisplayPolicy.Id)
     {
@@ -36,7 +37,7 @@ else
                 Governance role identifier (GID)
                 <a id="GidTooltipLink" href="#help-text-gid" class="help-icon modal-link">
                     <span class="govuk-visually-hidden">Help with the governance role identifier field</span>
-                    @helpers.DialogHiddenPrompt()
+                    @Helpers.DialogHiddenPrompt()
                 </a>
             </label>
             <div class="govuk-grid-column-full helptext-container">
@@ -53,7 +54,7 @@ else
     }
 }
 
-@helper DisplayName()
+void DisplayName()
 {
     if (Model.DisplayPolicy.FullName)
     {
@@ -64,7 +65,7 @@ else
                 Name
                 <a id="FullNameTooltipLink" href="#help-text-full-name" class="help-icon modal-link">
                     <span class="govuk-visually-hidden">Help with the name field</span>
-                    @helpers.DialogHiddenPrompt()
+                    @Helpers.DialogHiddenPrompt()
                 </a>
             </label>
             <div class="govuk-grid-column-full helptext-container">
@@ -136,7 +137,7 @@ else
     }
 }
 
-@helper IsOriginalSignatoryMember()
+void IsOriginalSignatoryMember()
 {
     if (Model.DisplayPolicy.IsOriginalSignatoryMember)
     {
@@ -148,7 +149,7 @@ else
     }
 }
 
-@helper IsOriginalChairOfTrustees()
+void IsOriginalChairOfTrustees()
 {
     if (Model.DisplayPolicy.IsOriginalChairOfTrustees)
     {
@@ -160,7 +161,7 @@ else
     }
 }
 
-@helper DisplayDateOfBirth()
+void DisplayDateOfBirth()
 {
     if (Model.DisplayPolicy.DOB)
     {
@@ -172,7 +173,7 @@ else
     }
 }
 
-@helper DisplayPostcode()
+void DisplayPostcode()
 {
     if (Model.DisplayPolicy.PostCode)
     {
@@ -183,7 +184,7 @@ else
                 Home postcode
                 <a id="PostcodeTooltipLink" href="#help-text-postcode" class="help-icon modal-link">
                     <span class="govuk-visually-hidden">Help with the postcode field</span>
-                    @helpers.DialogHiddenPrompt()
+                    @Helpers.DialogHiddenPrompt()
                 </a>
             </label>
             <span id="@errorsWrapperId">
@@ -202,7 +203,7 @@ else
     }
 }
 
-@helper DisplayTelephoneNumber()
+void DisplayTelephoneNumber()
 {
     if (Model.DisplayPolicy.TelephoneNumber)
     {
@@ -213,7 +214,7 @@ else
                 Telephone number
                 <a id="TelephoneNumberTooltipLink" href="#help-text-telephonenumber" class="help-icon modal-link">
                     <span class="govuk-visually-hidden">Help with the telephone number field</span>
-                    @helpers.DialogHiddenPrompt()
+                    @Helpers.DialogHiddenPrompt()
                 </a>
             </label>
             <span id="@errorsWrapperId">
@@ -232,7 +233,7 @@ else
     }
 }
 
-@helper DisplayEmail()
+void DisplayEmail()
 {
     if (Model.DisplayPolicy.EmailAddress)
     {
@@ -282,7 +283,7 @@ else
     }
 }
 
-@helper DisplayAppointmentDates()
+void DisplayAppointmentDates()
 {
     var isGovernorRole = false;
     string dateAppointmentEndsTooltipMessage = null;
@@ -328,7 +329,7 @@ else
     }
 }
 
-@helper DisplayAppointingBody()
+void DisplayAppointingBody()
 {
     if (Model.DisplayPolicy.AppointingBodyId)
     {
@@ -345,7 +346,7 @@ else
     }
 }
 
-@helper DisplayPreviousName()
+void DisplayPreviousName()
 {
     if (Model.DisplayPolicy.PreviousFullName)
     {
@@ -401,4 +402,5 @@ else
             </div>
         }
     }
+}
 }

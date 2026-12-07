@@ -30,27 +30,27 @@
 
 @if (displayPolicy.Name)
 {
-    @RenderTextBox(x => x.Name, nameof(ProprietorViewModel.Name))
+    RenderTextBox(x => x.Name, nameof(ProprietorViewModel.Name));
 }
 
 @if (displayPolicy.Street)
 {
-    @RenderTextBox(x => x.Street, nameof(ProprietorViewModel.Street))
+    RenderTextBox(x => x.Street, nameof(ProprietorViewModel.Street));
 }
 
 @if (displayPolicy.Locality)
 {
-    @RenderTextBox(x => x.Locality, nameof(ProprietorViewModel.Locality))
+    RenderTextBox(x => x.Locality, nameof(ProprietorViewModel.Locality));
 }
 
 @if (displayPolicy.Address3)
 {
-    @RenderTextBox(x => x.Address3, nameof(ProprietorViewModel.Address3))
+    RenderTextBox(x => x.Address3, nameof(ProprietorViewModel.Address3));
 }
 
 @if (displayPolicy.Town)
 {
-    @RenderTextBox(x => x.Town, nameof(ProprietorViewModel.Town))
+    RenderTextBox(x => x.Town, nameof(ProprietorViewModel.Town));
 }
 
 
@@ -73,20 +73,21 @@
 
 @if (displayPolicy.Postcode)
 {
-    @RenderTextBox(x => x.Postcode, nameof(ProprietorViewModel.Postcode), "govuk-input--width-10")
+    RenderTextBox(x => x.Postcode, nameof(ProprietorViewModel.Postcode), "govuk-input--width-10");
 }
 
 @if (displayPolicy.TelephoneNumber)
 {
-    @RenderTextBox(x => x.TelephoneNumber, nameof(ProprietorViewModel.TelephoneNumber))
+    RenderTextBox(x => x.TelephoneNumber, nameof(ProprietorViewModel.TelephoneNumber));
 }
 
 @if (displayPolicy.Email)
 {
-    @RenderTextBox(x => x.Email, nameof(ProprietorViewModel.Email))
+    RenderTextBox(x => x.Email, nameof(ProprietorViewModel.Email));
 }
 
-@helper RenderTextBox(Expression<Func<ProprietorViewModel, string>> fnc, string fieldName, string fieldClasses = "")
+@{
+void RenderTextBox(Expression<Func<ProprietorViewModel, string>> fnc, string fieldName, string fieldClasses = "")
 {
     var classes = "govuk-input " + fieldClasses;
     var validationCounter = ViewBag.ShowCounter != null ? $"[{ViewBag.ShowCounter - 1}]" : "";
@@ -102,6 +103,7 @@
         }
         @Html.TextBoxFor(fnc, new { @class = classes, id = validationLink })
     </div>
+}
 }
 
 @functions {

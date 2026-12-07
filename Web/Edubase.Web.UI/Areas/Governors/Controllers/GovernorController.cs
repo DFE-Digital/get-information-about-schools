@@ -29,6 +29,7 @@ using GR = Edubase.Services.Enums.eLookupGovernorRole;
 namespace Edubase.Web.UI.Areas.Governors.Controllers
 {
     [Route("Governors/Governor/{action=index}")]
+    [Microsoft.AspNetCore.Mvc.Area("Governors")]
     public class GovernorController : Controller
     {
         private const string GROUP_EDIT_GOVERNANCE = "~/Groups/Group/Edit/{groupUId:int}/Governance";

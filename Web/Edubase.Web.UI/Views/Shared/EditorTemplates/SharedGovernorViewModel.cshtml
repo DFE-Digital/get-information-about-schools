@@ -104,11 +104,19 @@ else
 
 @functions
 {
-    object GetCheckboxAttributes(bool readOnly, string cssClasses, HtmlString elemId, string toggleTarget = "")
+    object GetCheckboxAttributes(bool readOnly, string cssClasses, string elemId, string toggleTarget = "")
     {
+        var attributes = new Dictionary<string, object>
+        {
+            ["class"] = cssClasses,
+            ["id"] = elemId,
+            ["data-aria-controls"] = toggleTarget
+        };
         if (readOnly)
-            return new { @class = cssClasses, disabled = "disabled", id = elemId, data_aria_controls = toggleTarget };
+        {
+            attributes["disabled"] = "disabled";
+        }
 
-        return new { @class = cssClasses, id = elemId, data_aria_controls = toggleTarget };
+        return attributes;
     }
 }

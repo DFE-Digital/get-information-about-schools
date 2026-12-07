@@ -160,7 +160,7 @@
         }
 
         @{
-            var errContent = new List<MvcHtmlString>
+            var errContent = new List<IHtmlContent>
             {
                 Html.ValidationMessageNested(ViewData.ModelMetadata.PropertyName),
                 Html.ValidationMessageFor(x => x, null, new { @class = "govuk-error-message" }),
@@ -250,12 +250,20 @@
 {
     static object GetCheckboxAttributes(bool? readOnly, string cssClasses, int maxlength, string vueModel)
     {
+        var attributes = new Dictionary<string, object>
+        {
+            ["class"] = cssClasses,
+            ["maxlength"] = maxlength
+        };
         if (readOnly.HasValue && readOnly.Value)
-            return new { @class = cssClasses, disabled = "disabled", maxlength };
+        {
+            attributes["disabled"] = "disabled";
+        }
+        else if (vueModel != null)
+        {
+            attributes["v-model"] = vueModel;
+        }
 
-        if (vueModel != null)
-            return new { @class = cssClasses, maxlength, v_model = vueModel };
-
-        return new { @class = cssClasses, maxlength };
+        return attributes;
     }
 }

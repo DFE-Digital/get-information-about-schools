@@ -1,5 +1,9 @@
 # 05-release-readiness: Prepare and rehearse the single-cutover release
 
+## Current gate correction (2026-12-03)
+
+**On hold: do not progress until Task 04 is complete.** The user requires all non-deferred application migration coding and a locally runnable application, with placeholder JSON configuration and documented prerequisites, to be completed in Task 04. Razor rendering, configuration/DI migration, application exclusions/compatibility cleanup and local functional verification must not be carried forward as release-readiness implementation. Historical evidence below is retained, not a current completion or authorization claim.
+
 Update existing CI/build/publish and deployment configuration for the completed .NET 10 application while preserving frontend assets and external service integration. Confirm the hosting/runtime choice, user-approved downtime and session expectations, health checks, observability and operational rollback requirements. Identify schema/data compatibility with the last known-good deployment so rollback is not assumed to be merely reverting code. Do not introduce parallel production request routing or deploy to production under this task.
 
 Rehearse publishing, startup, critical journeys and recovery in an approved non-production environment using representative configuration and integrations. Include WSDL redirects, authentication/roles, backend requests, file generation/polling/downloads, report/export parity and destination logging. Document recovery of the previous release artifact/configuration and treatment of data written after cutover, with deployment-owner acceptance. Use existing deployment documentation locations and avoid secrets.

@@ -1,15 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
+    <UserSecretsId>Edubase.Web.UI-LocalDevelopment</UserSecretsId>
     <OutputType>Exe</OutputType>
     <WebProject_DirectoryAccessLevelKey>1</WebProject_DirectoryAccessLevelKey>
     <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
     <EnableDefaultCompileItems>true</EnableDefaultCompileItems>
     <EnableDefaultContentItems>false</EnableDefaultContentItems>
-    <RazorCompileOnBuild>false</RazorCompileOnBuild>
-    <RazorCompileOnPublish>false</RazorCompileOnPublish>
-    <UseRazorSourceGenerator>false</UseRazorSourceGenerator>
-    <AddRazorSupportForMvc>false</AddRazorSupportForMvc>
     <Configurations>Debug (QA);Debug;Debug-TexunaAPI;Release;ReleaseTexunaAPI</Configurations>
   </PropertyGroup>
   <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
@@ -404,7 +401,7 @@
     <Content Include="Areas\Establishments\Views\BulkAssociateEstabs2Groups\InProgress.cshtml" />
     <Content Include="Areas\Establishments\Views\Establishment\GovernanceChangeHistory.cshtml" />
     <Content Include="Areas\Groups\Views\Group\GovernanceChangeHistory.cshtml" />
-    <Content Include="App_Code\helpers.cshtml" />
+    <Content Include="**\_ViewImports.cshtml" />
     <Content Include="Areas\Establishments\Views\Establishment\Partials\_EditProprietorList.cshtml" />
     <Content Include="Areas\Establishments\Views\Establishment\Partials\_EditProprietors.cshtml" />
     <Content Include="Areas\Groups\Views\Group\Partials\_ConfirmChanges.cshtml" />
@@ -601,6 +598,7 @@
     <Content Include="Views\Unauthorized\LoginFailed.cshtml" />
   </ItemGroup>
   <ItemGroup>
+    <Folder Include="App_Code\" />
     <Folder Include="Properties\PublishProfiles\" />
     <Folder Include="Views\GOVUK\Views\errors\" />
   </ItemGroup>

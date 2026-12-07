@@ -1,5 +1,5 @@
 using System;
-using System.Configuration;
+using Edubase.Common.Config;
 using System.Net;
 using System.Net.Http;
 using System.Runtime.Caching;
@@ -21,6 +21,7 @@ namespace Edubase.Services.ExternalLookup
     public class FBService : IFBService
     {
         private readonly HttpClient _client;
+        private readonly IApplicationConfiguration _configuration;
 
         private readonly string urlBaseAddress;
 
@@ -28,18 +29,18 @@ namespace Edubase.Services.ExternalLookup
 
         private const string FBServiceTimeoutKey = "FBService_Timeout";
 
-        private readonly IAsyncPolicy<HttpResponseMessage> RetryPolicy = PollyUtil.CreateRetryPolicy(
-            PollyUtil.CsvSecondsToTimeSpans(
-                ConfigurationManager.AppSettings["FBService_RetryIntervals"]
-            ), FBServiceTimeoutKey
-        );
+        private readonly IAsyncPolicy<HttpResponseMessage> RetryPolicy;
 
-        public FBService(HttpClient httpClient)
+        public FBService(HttpClient httpClient, IApplicationConfiguration configuration)
         {
             _client = httpClient;
+            _configuration = configuration ?? throw new ArgumentNullException(nameof(configuration));
+            RetryPolicy = PollyUtil.CreateRetryPolicy(
+                PollyUtil.CsvSecondsToTimeSpans(configuration.Get("FBService_RetryIntervals")),
+                FBServiceTimeoutKey, configuration);
 
-            apiBaseAddress = ConfigurationManager.AppSettings["FinancialBenchmarkingApiURL"];
-            urlBaseAddress = ConfigurationManager.AppSettings["FinancialBenchmarkingURL"];
+            apiBaseAddress = configuration.Get("FinancialBenchmarkingApiURL");
+            urlBaseAddress = configuration.Get("FinancialBenchmarkingURL");
         }
 
         public string PublicURL(int? lookupId, FbType lookupType)
@@ -99,7 +100,7 @@ namespace Edubase.Services.ExternalLookup
             }
             else
             {
-                var cacheTime = ConfigurationManager.AppSettings["FinancialBenchmarkingCacheHours"].ToInteger() ?? 8;
+                var cacheTime = _configuration.Get("FinancialBenchmarkingCacheHours").ToInteger() ?? 8;
                 var request = HeadRestRequest(lookupId, lookupType);
 
                 try

@@ -14,6 +14,7 @@ using Edubase.Web.UI.Mappers;
 namespace Edubase.Web.UI.Areas.Establishments.Controllers
 {
     [Route("Establishments/BulkUpdate"), MvcAuthorizeRoles(AuthorizedRoles.CanBulkUpdateEstablishments)]
+    [Microsoft.AspNetCore.Mvc.Area("Establishments")]
     public class BulkUpdateController : Controller
     {
         readonly IEstablishmentWriteService _establishmentWriteService;

@@ -3,7 +3,6 @@
 @using Edubase.Common
 @using Edubase.Services.Enums
 @using Edubase.Web.UI.Models.Search
-@using Microsoft.Ajax.Utilities
 @model EstablishmentDetailViewModel
 @{
     ViewBag.Title = Model.Establishment.Name;
@@ -19,7 +18,7 @@
                     <li class="govuk-breadcrumbs__list-item">@Html.ActionLink("Home", "Index", "Home", new { area = "" }, new { @class = "govuk-breadcrumbs__link" })</li>
                     <li class="govuk-breadcrumbs__list-item">@Html.ActionLink("Search", "Index", "Search", new { area = "" }, new { @class = "govuk-breadcrumbs__link" })</li>
 
-                    @if (!Model.SearchQueryString.IsNullOrWhiteSpace())
+                    @if (!string.IsNullOrWhiteSpace(Model.SearchQueryString))
                     {
                         if (Model.SearchSource == eLookupSearchSource.Governors)
                         {
@@ -144,7 +143,7 @@
         </div>
     </div>
 
-@{ Html.RenderPartial(@"Partials\ConfirmationNotifications"); }
+@{ await Html.RenderPartialAsync(@"Partials\ConfirmationNotifications"); }
 
 <div class="govuk-grid-row">
     <div class="govuk-grid-column-full">
@@ -206,37 +205,37 @@
                 @{
                     if (Model.TabDisplayPolicy.Details)
                     {
-                        Html.RenderPartial(@"Partials\TabDetails");
+                        await Html.RenderPartialAsync(@"Partials\TabDetails");
                     }
 
                     if (Model.TabDisplayPolicy.Governance)
                     {
-                        Html.RenderPartial(@"Partials\TabGovernance");
+                        await Html.RenderPartialAsync(@"Partials\TabGovernance");
                     }
 
                     if (Model.TabDisplayPolicy.IEBT)
                     {
-                        Html.RenderPartial(@"Partials\TabIEBT");
+                        await Html.RenderPartialAsync(@"Partials\TabIEBT");
                     }
 
                     if (Model.TabDisplayPolicy.Links)
                     {
-                        Html.RenderPartial(@"Partials\TabLinks");
+                        await Html.RenderPartialAsync(@"Partials\TabLinks");
                     }
 
                     if (Model.TabDisplayPolicy.Location)
                     {
-                        Html.RenderPartial(@"Partials\TabLocation");
+                        await Html.RenderPartialAsync(@"Partials\TabLocation");
                     }
 
                     if (Model.ChangeHistory != null && Model.TabDisplayPolicy.ChangeHistory)
                     {
-                        Html.RenderPartial(@"Partials\TabChangeHistory");
+                        await Html.RenderPartialAsync(@"Partials\TabChangeHistory");
                     }
 
                     if (Model.TabDisplayPolicy.Helpdesk)
                     {
-                        Html.RenderPartial(@"Partials\TabHelpdesk");
+                        await Html.RenderPartialAsync(@"Partials\TabHelpdesk");
                     }
                 }
             </div>

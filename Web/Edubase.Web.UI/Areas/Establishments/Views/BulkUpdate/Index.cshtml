@@ -1,4 +1,3 @@
-@using Microsoft.Ajax.Utilities
 @model BulkUpdateViewModel
 
 @{
@@ -25,7 +24,7 @@
     </div>
 }
 
-@Html.Partial("_ValidationSummary", ViewData.ModelState)
+@await Html.PartialAsync("_ValidationSummary", ViewData.ModelState)
 
 @if (Model.Result?.RowErrors > 0)
 {
@@ -180,7 +179,7 @@
                     Select file type
                 </label>
                 @Html.ValidationMessageFor(x => x.BulkUpdateType, null, new { @class = "govuk-error-message" })
-                @Html.EnumDropDownListFor(x => x.BulkUpdateType, "Select...", new { @class = "govuk-select" })
+                @Html.DropDownListFor(x => x.BulkUpdateType, Html.GetEnumSelectList<Edubase.Services.Establishments.Models.BulkUpdateDto.eBulkUpdateType>(), "Select...", new { @class = "govuk-select" })
             </div>
 
             @Html.EditorFor(m => m.EffectiveDate, new { title = "Effective date (optional)", fieldsetClassName = "edit-date-fieldset", labelClass = "govuk-label" })

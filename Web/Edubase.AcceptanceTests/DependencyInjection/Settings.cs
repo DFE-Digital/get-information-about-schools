@@ -83,7 +83,7 @@ namespace Edubase.AcceptanceTests.DependencyInjection
                     case "SASimulatorGuid": settings.SASimulatorGuid = value; break;
                     case "GetGroupByIdFAKey": settings.GetGroupByIdFAKey = value; break;
                     case "TexunaApiBaseAddress": settings.TexunaApiBaseAddress = value; break;
-                    case "api:Password": settings.ApiPassword = value; break;
+                    case "TexunaApiPassword": settings.ApiPassword = value; break;
                     case "LookupApiBaseAddress": settings.LookupApiBaseAddress = value; break;
                     case "LookupApiPassword": settings.LookupApiPassword = value; break;
                     case "SASimulatorUri": settings.SASimulatorUri = value; break;

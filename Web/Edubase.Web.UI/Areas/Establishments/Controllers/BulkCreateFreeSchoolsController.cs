@@ -18,6 +18,7 @@ namespace Edubase.Web.UI.Areas.Establishments.Controllers
     using R = Services.Security.EdubaseRoles;
 
     [Route("Establishments"), MvcAuthorizeRoles(AuthorizedRoles.CanBulkCreateFreeSchools)]
+    [Microsoft.AspNetCore.Mvc.Area("Establishments")]
     public class BulkCreateFreeSchoolsController : EduBaseController
     {
         const string ViewName = "BulkCreateFreeSchools";

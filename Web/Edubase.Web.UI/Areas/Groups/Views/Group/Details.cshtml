@@ -2,7 +2,6 @@
 @using Edubase.Services.Domain
 @using Edubase.Services.Enums
 @using Edubase.Web.UI.Models.Search
-@using Microsoft.Ajax.Utilities
 @using System.Text.RegularExpressions
 
 @model GroupDetailViewModel
@@ -44,7 +43,7 @@
                 <ol class="govuk-breadcrumbs__list">
                     <li class="govuk-breadcrumbs__list-item">@Html.ActionLink("Home", "Index", "Home", new { area = "" }, new { @class = "govuk-breadcrumbs__link" })</li>
                     <li class="govuk-breadcrumbs__list-item">@Html.ActionLink("Search", "Index", "Search", new { area = "", SelectedTab = SearchViewModel.Tab.Groups }, new { @class = "govuk-breadcrumbs__link" })</li>
-                    @if (!Model.SearchQueryString.IsNullOrWhiteSpace())
+                    @if (!string.IsNullOrWhiteSpace(Model.SearchQueryString))
                     {
                         if (Model.SearchSource == eLookupSearchSource.Governors)
                         {
@@ -121,7 +120,7 @@
 </div>
 
 
-@{Html.RenderPartial(@"Partials\GroupConfirmationNotifications");}
+@{await Html.RenderPartialAsync(@"Partials\GroupConfirmationNotifications");}
 
 <div class="govuk-grid-row">
     <div class="govuk-grid-column-full">
@@ -163,15 +162,15 @@
                         <dl class="govuk-summary-list">
                             @if (Model.Group.GroupTypeId.OneOfThese(eLookupGroupType.ChildrensCentresGroup))
                             {
-                                Html.RenderPartial(@"Partials\Details\_ChildrensCentresGroupDetails");
+                                await Html.RenderPartialAsync(@"Partials\Details\_ChildrensCentresGroupDetails");
                             }
                             else
                             {
-                                Html.RenderPartial(@"Partials\Details\_GenericGroupDetails");
+                                await Html.RenderPartialAsync(@"Partials\Details\_GenericGroupDetails");
                             }
                             @if (Model.GroupTypeId.OneOfThese(eLookupGroupType.MultiacademyTrust, eLookupGroupType.SingleacademyTrust, eLookupGroupType.SchoolSponsor, eLookupGroupType.Federation))
                             {
-                                @Html.Partial("OtherServicesLinks", Model)
+                                @await Html.PartialAsync("OtherServicesLinks", Model)
                             }
 
                         </dl>
@@ -299,7 +298,7 @@
                                     </div>
                                 }
 
-                                @Html.Partial("~/Areas/Governors/Views/Governor/ViewEdit.cshtml", Model.GovernorsGridViewModel)
+                                @await Html.PartialAsync("~/Areas/Governors/Views/Governor/ViewEdit.cshtml", Model.GovernorsGridViewModel)
 
                                 @if (Model.CanUserEditGovernance)
                                 {
@@ -310,7 +309,7 @@
                                     </div>
                                 }
 
-                                @helpers.BackToTopLink()
+                                @Helpers.BackToTopLink()
                             </div>
                         }
 
@@ -342,7 +341,7 @@
                                     if (Model.ChangeHistory.PageCount > 1)
                                     {
                                         <div class="top-pagination">
-                                            @Html.Partial("_GenericPaginationV2", Model.ChangeHistory)
+                                            @await Html.PartialAsync("_GenericPaginationV2", Model.ChangeHistory)
                                         </div>
                                     }
 
@@ -439,9 +438,9 @@
                                             if (Model.ChangeHistory.PageCount > 1)
                                             {
                                                 <div class="lower-pagination push--bottom">
-                                                    @Html.Partial("_GenericPaginationV2", Model.ChangeHistory)
+                                                    @await Html.PartialAsync("_GenericPaginationV2", Model.ChangeHistory)
                                                 </div>
-                                                @helpers.BackToTopLink()
+                                                @Helpers.BackToTopLink()
                                             }
                                         }
                             </div>

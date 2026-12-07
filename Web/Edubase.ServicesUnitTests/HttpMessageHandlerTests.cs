@@ -2,15 +2,15 @@ using System;
 using System.Collections.Generic;
 using System.Net;
 using System.Net.Http;
-using System.Reflection;
-using System.Runtime.CompilerServices;
+using Edubase.Common.Config;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Newtonsoft.Json;
-using Polly;
 using Xunit;
 using Edubase.Services.IntegrationEndPoints.AzureMaps;
+using Edubase.Services.IntegrationEndPoints.OSPlaces;
+using Edubase.Services.IntegrationEndPoints.CompaniesHouse;
 
 
 namespace Edubase.Services.TexunaUnitTests
@@ -37,21 +37,14 @@ namespace Edubase.Services.TexunaUnitTests
 
     public class AzureMapsServiceTests
     {
-        private AzureMapsService CreateService(HttpMessageHandler handler)
+        private AzureMapsService CreateService(HttpMessageHandler handler, string retryIntervals = null)
         {
-            var service = (AzureMapsService)RuntimeHelpers.GetUninitializedObject(typeof(AzureMapsService));
-
-            // Manually inject HttpClient
-            var clientField = typeof(AzureMapsService)
-                .GetField("_azureMapsClient", BindingFlags.NonPublic | BindingFlags.Instance);
-            clientField.SetValue(service, new HttpClient(handler) { BaseAddress = new Uri("http://test") });
-
-            // Manually inject NO-OP retry policy
-            var retryField = typeof(AzureMapsService)
-                .GetField("RetryPolicy", BindingFlags.NonPublic | BindingFlags.Instance);
-            retryField.SetValue(service, Policy.NoOpAsync<HttpResponseMessage>());
-
-            return service;
+            return new AzureMapsService(new HttpClient(handler) { BaseAddress = new Uri("http://test") },
+                new DictionaryApplicationConfiguration
+                {
+                    ["AzureMapsApiKey"] = "test-key",
+                    ["AzureMapService_RetryIntervals"] = retryIntervals
+                });
         }
 
         [Fact]
@@ -63,6 +56,18 @@ namespace Edubase.Services.TexunaUnitTests
             var result = await service.SearchAsync("   ", true);
 
             Assert.Empty(result);
+        }
+
+        [Fact]
+        public async Task MissingApiKey_IsRequiredOnlyForNonEmptySearch()
+        {
+            using (var client = new HttpClient())
+            {
+                var service = new AzureMapsService(client, new DictionaryApplicationConfiguration());
+                Assert.Empty(await service.SearchAsync(" ", true));
+                var exception = await Assert.ThrowsAsync<InvalidOperationException>(() => service.SearchAsync("Town", true));
+                Assert.Equal("The AzureMapsApiKey configuration setting is required.", exception.Message);
+            }
         }
 
         [Fact]
@@ -119,17 +124,7 @@ namespace Edubase.Services.TexunaUnitTests
                 };
             });
 
-            var service = CreateService(handler);
-
-            // Override retry policy with explicit retry=1 inside tests
-            var retryField = typeof(AzureMapsService)
-                .GetField("RetryPolicy", BindingFlags.NonPublic | BindingFlags.Instance);
-
-            retryField.SetValue(service,
-                Polly.Policy<HttpResponseMessage>
-                    .Handle<HttpRequestException>()
-                    .RetryAsync(1)
-            );
+            var service = CreateService(handler, "0");
 
             var result = await service.SearchAsync("Town", true);
 
@@ -137,6 +132,8 @@ namespace Edubase.Services.TexunaUnitTests
             Assert.Equal(2, handler.CallCount);
             Assert.Equal(2, handler.Requests.Count);
             Assert.NotSame(handler.Requests[0], handler.Requests[1]);
+            Assert.Equal("test", handler.Requests[1].RequestUri.Host);
+            Assert.Contains("subscription-key=test-key", handler.Requests[1].RequestUri.Query);
         }
 
         [Fact]
@@ -186,6 +183,56 @@ namespace Edubase.Services.TexunaUnitTests
             Assert.Equal("Town, County", result[0].Name);
             Assert.Equal(50.0, result[0].Coords.Latitude);
             Assert.Equal(-2.0, result[0].Coords.Longitude);
+        }
+    }
+
+    public class OSPlacesApiServiceTests
+    {
+        [Fact]
+        public async Task Search_UsesInjectedApiKeyAndRetryIntervals()
+        {
+            var handler = new HttpMessageHandlerTests((request, count) => Task.FromResult(
+                new HttpResponseMessage(count == 1 ? HttpStatusCode.ServiceUnavailable : HttpStatusCode.OK)
+                {
+                    Content = new StringContent("{\"results\":[]}", Encoding.UTF8, "application/json")
+                }));
+            using (var client = new HttpClient(handler) { BaseAddress = new Uri("https://places.example.com/") })
+            {
+                var service = new OSPlacesApiService(client, new DictionaryApplicationConfiguration
+                {
+                    ["OSPlacesApiKey"] = "test-key",
+                    ["OSPlacesApiServices_RetryIntervals"] = "0"
+                });
+
+                Assert.Empty(await service.SearchAsync("SW1A 1AA"));
+                Assert.Equal(2, handler.CallCount);
+                Assert.Equal("places.example.com", handler.Requests[0].RequestUri.Host);
+                Assert.Contains("key=test-key", handler.Requests[0].RequestUri.Query);
+                Assert.Equal("/search/places/v1/postcode", handler.Requests[0].RequestUri.AbsolutePath);
+            }
+        }
+
+        [Fact]
+        public async Task MissingApiKey_IsRequiredOnlyForPostcodeSearch()
+        {
+            using (var client = new HttpClient())
+            {
+                var service = new OSPlacesApiService(client, new DictionaryApplicationConfiguration());
+                Assert.Empty(await service.SearchAsync("Town"));
+                var exception = await Assert.ThrowsAsync<InvalidOperationException>(() => service.SearchAsync("SW1A 1AA"));
+                Assert.Equal("The OSPlacesApiKey configuration setting is required.", exception.Message);
+            }
+        }
+    }
+
+    public class CompaniesHouseServiceTests
+    {
+        [Fact]
+        public async Task MissingApiKey_FailsExplicitlyWhenSearching()
+        {
+            var service = new CompaniesHouseService(new DictionaryApplicationConfiguration());
+            var exception = await Assert.ThrowsAsync<InvalidOperationException>(() => service.SearchByName("school"));
+            Assert.Equal("The CompaniesHouseApiKey configuration setting is required.", exception.Message);
         }
     }
 }

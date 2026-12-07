@@ -84,8 +84,8 @@
                 </div>
 
                 @{
-                    var finalEvent = (eNotificationBannerEvent) Enum.Parse(typeof(eNotificationBannerEvent), Model.Banners.MaxBy(x => x.Version).First().AuditEvent, true);
-                    var finalStatus = Model.Banners.MaxBy(x => x.Version).First().Status;
+                    var finalEvent = (eNotificationBannerEvent) Enum.Parse(typeof(eNotificationBannerEvent), MoreLinq.MoreEnumerable.MaxBy(Model.Banners, x => x.Version).First().AuditEvent, true);
+                    var finalStatus = MoreLinq.MoreEnumerable.MaxBy(Model.Banners, x => x.Version).First().Status;
                     if (!(finalEvent == eNotificationBannerEvent.Delete || finalStatus == eNotificationBannerStatus.Expired))
                     {
                         <div class="govuk-grid-column-one-third gias-align-right">
@@ -143,7 +143,7 @@
                 }
                 </tbody>
             </table>
-            @helpers.BackToTopLink()
+            @Helpers.BackToTopLink()
         }
     </div>
 }

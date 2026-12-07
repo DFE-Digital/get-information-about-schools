@@ -47,6 +47,11 @@ namespace Edubase.Common.Cache
             _jsonConverterCollection = jsonConverterCollection;
         }
 
+        public CacheAccessor(JsonConverterCollection jsonConverterCollection, CacheConfig config) : this(config, null)
+        {
+            _jsonConverterCollection = jsonConverterCollection;
+        }
+
         public CacheAccessor(CacheConfig config) : this(config, null)
         {
         }
@@ -452,6 +457,10 @@ namespace Edubase.Common.Cache
             {
                 Status = State.NotConnected;
                 Log(ex);
+                if (_config.IsExceptionPropagationEnabled)
+                {
+                    throw;
+                }
             }
         }
 

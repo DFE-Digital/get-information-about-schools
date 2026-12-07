@@ -31,7 +31,7 @@
                     <p>@TempData["ShowSuccess"]</p>
                 </div>
             }
-            @Html.Partial("_ValidationSummary", ViewData.ModelState)
+            @await Html.PartialAsync("_ValidationSummary", ViewData.ModelState)
         </div>
     </div>
     <div class="govuk-grid-row">
@@ -56,15 +56,15 @@
                 </div>
             </div>
             <div class="govuk-grid-column-full govuk-!-padding-top-6">
-                @Html.Partial("_GenericPaginationV2", Model)
+                @await Html.PartialAsync("_GenericPaginationV2", Model)
             </div>
             <div class="govuk-grid-column-full">
-                @Html.Partial("Partials/_ApprovalsTable", Model)
+                @await Html.PartialAsync("Partials/_ApprovalsTable", Model)
             </div>
         }
         <div class="govuk-grid-column-full govuk-!-padding-top-6">
-            @Html.Partial("_GenericPaginationV2", Model)
-            @helpers.BackToTopLink()
+            @await Html.PartialAsync("_GenericPaginationV2", Model)
+            @Helpers.BackToTopLink()
         </div>
     </div>
 </div>
@@ -235,7 +235,7 @@
                         </ul>
                     </nav>
                 </div>
-                @helpers.BackToTopLink()
+                @Helpers.BackToTopLink()
             </div>
         </div>
     </div>
@@ -273,7 +273,7 @@
 </div>
 </div>
 
-@{ Html.RenderPartial("Partials/_RejectionReasons"); }
+@{ await Html.RenderPartialAsync("Partials/_RejectionReasons"); }
 
 @section ViewScripts
 {

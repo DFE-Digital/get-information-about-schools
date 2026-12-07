@@ -1,5 +1,5 @@
 using System;
-using System.Configuration;
+using Edubase.Common.Config;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
@@ -17,21 +17,21 @@ using Polly;
 
 public class AzureMapsService : IAzureMapsService
 {
-    private readonly string _apiKey = ConfigurationManager.AppSettings["AzureMapsApiKey"];
+    private readonly IApplicationConfiguration _configuration;
 
     private readonly HttpClient _azureMapsClient;
 
     private const string AzureMapServiceTimeoutKey = "AzureMapService_Timeout";
 
-    private readonly IAsyncPolicy<HttpResponseMessage> RetryPolicy = PollyUtil.CreateRetryPolicy(
-        PollyUtil.CsvSecondsToTimeSpans(
-            ConfigurationManager.AppSettings["AzureMapService_RetryIntervals"]
-        ), AzureMapServiceTimeoutKey
-    );
+    private readonly IAsyncPolicy<HttpResponseMessage> RetryPolicy;
 
-    public AzureMapsService(HttpClient httpClient)
+    public AzureMapsService(HttpClient httpClient, IApplicationConfiguration configuration)
     {
         _azureMapsClient = httpClient;
+        _configuration = configuration ?? throw new ArgumentNullException(nameof(configuration));
+        RetryPolicy = PollyUtil.CreateRetryPolicy(
+            PollyUtil.CsvSecondsToTimeSpans(configuration.Get("AzureMapService_RetryIntervals")),
+            AzureMapServiceTimeoutKey, configuration);
     }
 
     public async Task<PlaceDto[]> SearchAsync(string text, bool isTypeahead,
@@ -44,11 +44,17 @@ public class AzureMapsService : IAzureMapsService
             return Array.Empty<PlaceDto>();
         }
 
+        var apiKey = _configuration.Get("AzureMapsApiKey");
+        if (string.IsNullOrWhiteSpace(apiKey))
+        {
+            throw new InvalidOperationException("The AzureMapsApiKey configuration setting is required.");
+        }
+
         using (var response = await RetryPolicy.ExecuteAsync(async () =>
                {
                    using (var request = new HttpRequestMessage(
                               HttpMethod.Get,
-                              $"/search/address/json?api-version=1.0&countrySet=GB&typeahead={(isTypeahead ? "true" : "false")}&limit=10&query={text}&subscription-key={_apiKey}"))
+                              $"/search/address/json?api-version=1.0&countrySet=GB&typeahead={(isTypeahead ? "true" : "false")}&limit=10&query={text}&subscription-key={apiKey}"))
                    {
                        return await _azureMapsClient.SendAsync(
                            request,

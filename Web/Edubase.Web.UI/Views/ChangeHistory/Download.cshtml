@@ -1,4 +1,3 @@
-@using System.ServiceModel.Configuration
 @using Edubase.Services.Enums
 @model ChangeHistoryViewModel
 @{
@@ -30,7 +29,7 @@
     </div>
 }
 
-@Html.Partial("_ValidationSummary", ViewData.ModelState)
+@await Html.PartialAsync("_ValidationSummary", ViewData.ModelState)
 
 <h1 class="govuk-heading-xl">Download change history</h1>
 
