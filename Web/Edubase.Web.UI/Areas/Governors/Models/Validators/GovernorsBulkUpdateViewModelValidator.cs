@@ -11,7 +11,7 @@ public class GovernorsBulkUpdateViewModelValidator : AbstractValidator<Governors
             .NotNull().WithMessage("Please upload a file.")
             .DependentRules(() =>
             {
-                RuleFor(x => x.BulkFile.ContentLength)
+                RuleFor(x => x.BulkFile.Length)
                     .GreaterThan(0).WithMessage("Please upload a file.");
 
                 RuleFor(x => x.BulkFile.FileName)

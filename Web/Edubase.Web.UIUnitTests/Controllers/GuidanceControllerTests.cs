@@ -131,39 +131,12 @@ namespace Edubase.Web.UIUnitTests.Controllers
             mock.Verify(x => x.GetAllAsync(), Times.Once);
         }
 
-        [Theory]
-        [InlineData("EnglishLaNameCodes", "english")]
-        [InlineData("WelshLaNameCodes",   "welsh")]
-        [InlineData("OtherLaNameCodes",   "other")]
-        public async Task GenerateDownload_QueriesSqlForSelectedGroupOnly(string downloadName, string expectedGroupCode)
-        {
-            var repoMock = new Mock<ISqlLaNameCodeRepository>();
-            repoMock.Setup(x => x.GetByGroupAsync(expectedGroupCode))
-                    .ReturnsAsync(new List<SqlLaNameCode>
-                    {
-                        new SqlLaNameCode { LaName = "Cardiff", LaCode = "681", GsLaCode = "W06000015", GroupCode = expectedGroupCode }
-                    });
-
-            var controller = CreateController(repository: repoMock.Object);
-            controller.TempData = new TempDataDictionary(new DefaultHttpContext(), Mock.Of<ITempDataProvider>());
-
-            var result = await controller.LaNameCodesGenerateDownload(
-                new GuidanceLaNameCodeViewModel { DownloadName = downloadName, FileFormat = eFileFormat.CSV });
-
-            Assert.Equal("ReadyToDownload", ((ViewResult) result).ViewName);
-            repoMock.Verify(x => x.GetByGroupAsync(expectedGroupCode), Times.Once);
-            repoMock.Verify(x => x.GetAllAsync(), Times.Never);
-            Assert.NotNull(controller.TempData["ArchivedBlob"]);
-        }
-
         [Fact]
         public async Task GenerateDownload_UnknownDownloadName_ReturnsError_AndNeverTouchesSql()
         {
             var repoMock = new Mock<ISqlLaNameCodeRepository>();
             var generatorMock = new Mock<ILaNameCodeFileGenerator>();
             var controller = CreateController(repository: repoMock.Object, fileGenerator: generatorMock.Object);
-            controller.TempData = new TempDataDictionary(new DefaultHttpContext(), Mock.Of<ITempDataProvider>());
-
             var result = await controller.LaNameCodesGenerateDownload(
                 new GuidanceLaNameCodeViewModel { DownloadName = "MartianLaNameCodes", FileFormat = eFileFormat.CSV });
 
@@ -177,8 +150,6 @@ namespace Edubase.Web.UIUnitTests.Controllers
         {
             var repoMock = new Mock<ISqlLaNameCodeRepository>();
             var controller = CreateController(repository: repoMock.Object);
-            controller.TempData = new TempDataDictionary(new DefaultHttpContext(), Mock.Of<ITempDataProvider>());
-
             var result = await controller.LaNameCodesGenerateDownload(
                 new GuidanceLaNameCodeViewModel { DownloadName = "EnglishLaNameCodes", FileFormat = null });
 
@@ -186,11 +157,15 @@ namespace Edubase.Web.UIUnitTests.Controllers
             repoMock.VerifyNoOtherCalls();
         }
 
-        [Fact]
-        public async Task GenerateDownload_CsvFlow_ProducesZipContainingGeneratedCsv()
+        [Theory]
+        [InlineData("EnglishLaNameCodes", "english", eFileFormat.CSV)]
+        [InlineData("WelshLaNameCodes", "welsh", eFileFormat.CSV)]
+        [InlineData("OtherLaNameCodes", "other", eFileFormat.CSV)]
+        [InlineData("EnglishLaNameCodes", "english", eFileFormat.XLSX)]
+        public async Task GenerateDownload_QueriesSelectedGroupAndArchivesGeneratedFile(string downloadName, string expectedGroupCode, eFileFormat fileFormat)
         {
             var repoMock = new Mock<ISqlLaNameCodeRepository>();
-            repoMock.Setup(x => x.GetByGroupAsync("english"))
+            repoMock.Setup(x => x.GetByGroupAsync(expectedGroupCode))
                     .ReturnsAsync(new List<SqlLaNameCode>
                     {
                         new SqlLaNameCode { LaName = "West Berkshire", LaCode = "869", GsLaCode = "E06000037", GroupCode = "english" }
@@ -203,13 +178,25 @@ namespace Edubase.Web.UIUnitTests.Controllers
                     .ReturnsAsync((MemoryStream ms, string name) => ms);
 
             var controller = CreateController(repository: repoMock.Object, blobService: blobMock.Object);
-            controller.TempData = new TempDataDictionary(new DefaultHttpContext(), Mock.Of<ITempDataProvider>());
-
             var result = await controller.LaNameCodesGenerateDownload(
-                new GuidanceLaNameCodeViewModel { DownloadName = "EnglishLaNameCodes", FileFormat = eFileFormat.CSV });
+                new GuidanceLaNameCodeViewModel { DownloadName = downloadName, FileFormat = fileFormat });
 
-            Assert.Equal("ReadyToDownload", ((ViewResult) result).ViewName);
-            Assert.Equal("EnglishLaNameCodes.csv", archivedEntryName);
+            Assert.Equal("Results.zip", Assert.IsType<FileContentResult>(result).FileDownloadName);
+            Assert.Equal(downloadName + "." + fileFormat.ToString().ToLowerInvariant(), archivedEntryName);
+            repoMock.Verify(x => x.GetByGroupAsync(expectedGroupCode), Times.Once);
+        }
+
+        [Fact]
+        public async Task GenerateDownload_UnsupportedFileFormatReturnsError()
+        {
+            var repository = new Mock<ISqlLaNameCodeRepository>();
+            var controller = CreateController(repository: repository.Object);
+
+            var result = Assert.IsType<ViewResult>(await controller.LaNameCodesGenerateDownload(
+                new GuidanceLaNameCodeViewModel { DownloadName = "EnglishLaNameCodes", FileFormat = (eFileFormat)123 }));
+
+            Assert.Equal("Error", result.ViewName);
+            repository.VerifyNoOtherCalls();
         }
     }
 }

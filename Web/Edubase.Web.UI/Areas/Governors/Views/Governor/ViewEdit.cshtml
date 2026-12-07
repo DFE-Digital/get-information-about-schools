@@ -198,7 +198,7 @@ else
 
 @if (Model.DomainModel.HasGovernors)
 {
-    @await Html.PartialAsync("_DisplayGovernors", Model)
+    @await Html.PartialAsync("~/Views/Governor/_DisplayGovernors.cshtml", Model)
 }
 else
 {

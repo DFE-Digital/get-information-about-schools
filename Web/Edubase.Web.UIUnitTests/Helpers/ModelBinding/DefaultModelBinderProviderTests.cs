@@ -80,6 +80,15 @@ public class DefaultModelBinderProviderTests
         Assert.Null(provider.GetBinder(context));
     }
 
+    [Fact]
+    public void GetBinder_FormFile_ReturnsNull()
+    {
+        DefaultModelBinderProvider provider = new();
+        var context = new ModelBinderProviderContextTestDoubles(typeof(IFormFile));
+
+        Assert.Null(provider.GetBinder(context));
+    }
+
     public class RequestModel
     {
         public string Value { get; set; }

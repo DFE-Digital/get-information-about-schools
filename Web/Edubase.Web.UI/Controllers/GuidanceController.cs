@@ -1,10 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Edubase.Services;
+using Edubase.Services.Enums;
 using Edubase.Web.UI.Controllers.Api;
 using Edubase.Web.UI.Models;
 using Edubase.Web.UI.Models.Guidance;
@@ -75,29 +75,27 @@ namespace Edubase.Web.UI.Controllers
             return View("SelectFormat", viewModel);
         }
 
-        [Route("LaNameCodes/DataTables/SelectFormat/GenerateDownload", Name = "LaNameCodesGenerateDownload"), ValidateAntiForgeryToken]
+        [HttpPost("LaNameCodes/DataTables/SelectFormat/GenerateDownload", Name = "LaNameCodesGenerateDownload"), ValidateAntiForgeryToken]
         public async Task<ActionResult> LaNameCodesGenerateDownload(GuidanceLaNameCodeViewModel viewModel)
         {
-            if (viewModel.DownloadName == null ||
-                !GroupCodes.TryGetValue(viewModel.DownloadName, out var groupCode) ||
-                !viewModel.FileFormat.HasValue)
+            if (!IsValidDownload(viewModel))
             {
                 return View("Error");
             }
 
-            var fileName = viewModel.DownloadName + "." + viewModel.FileFormat.ToString().ToLower();
-
             try
             {
-                var entities = await _laNameCodeRepository.GetByGroupAsync(groupCode);
+                var entities = await _laNameCodeRepository.GetByGroupAsync(GroupCodes[viewModel.DownloadName]);
+                var fileName = viewModel.DownloadName + "." + viewModel.FileFormat.ToString().ToLowerInvariant();
 
                 using (var fileStream = _fileGenerator.Generate(Map(entities), viewModel.FileFormat.Value,
                            ToNameColumnHeader(viewModel.DownloadName), viewModel.DownloadName))
                 {
-                    TempData["ArchivedBlob"] = await _blobService.ArchiveBlobAsync(fileStream, fileName);
+                    using (var archiveStream = await _blobService.ArchiveBlobAsync(fileStream, fileName))
+                    {
+                        return File(archiveStream.ToArray(), "application/octet-stream", "Results.zip");
+                    }
                 }
-
-                return View("ReadyToDownload");
             }
             catch (Exception)
             {
@@ -105,13 +103,11 @@ namespace Edubase.Web.UI.Controllers
             }
         }
 
-        [Route("LaNameCodes/DataTables/SelectFormat/GenerateDownload/Download", Name = "LaNameCodesDownload")]
-        public ActionResult LaNameCodesDownload()
+        private static bool IsValidDownload(GuidanceLaNameCodeViewModel viewModel)
         {
-            return new FileStreamResult((MemoryStream) TempData["ArchivedBlob"], "application/octet-stream")
-            {
-                FileDownloadName = "Results.zip"
-            };
+            return viewModel?.DownloadName != null &&
+                   GroupCodes.ContainsKey(viewModel.DownloadName) &&
+                   (viewModel.FileFormat == eFileFormat.CSV || viewModel.FileFormat == eFileFormat.XLSX);
         }
 
         private static List<LaNameCodes> MapByGroup(IEnumerable<SqlLaNameCode> source, string groupCode)
