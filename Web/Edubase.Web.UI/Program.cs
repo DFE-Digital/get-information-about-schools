@@ -53,6 +53,7 @@ app.UseStaticFiles(new StaticFileOptions
     RequestPath = "/public"
 });
 app.UseRouting();
+app.UseMiddleware<CoreSamlFailureMiddleware>();
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseSession();

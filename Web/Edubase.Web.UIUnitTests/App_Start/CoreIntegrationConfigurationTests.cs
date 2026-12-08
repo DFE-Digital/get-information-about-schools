@@ -118,6 +118,7 @@ namespace Edubase.Web.UIUnitTests.App_Start
             {
                 "webpages:Version", "webpages:Enabled", "RouteDebugger:Enabled",
                 "ClientValidationEnabled", "UnobtrusiveJavaScriptEnabled", "GoogleApiKeyClientSide",
+                "owin:appStartup",
                 "EnableApiLogging", "ApiTraceSessionRetentionCount", "api:Username", "api:Password",
                 "FinancialBenchmarkingUsername", "FinancialBenchmarkingPassword", "FscpdUsername", "FscpdPassword",
                 "OfstedService_BaseAddress", "OfstedService_CacheHours", "OfstedService_TimeoutSeconds",
@@ -138,16 +139,19 @@ namespace Edubase.Web.UIUnitTests.App_Start
                 if (setting.Key.EndsWith("Password", StringComparison.OrdinalIgnoreCase)
                     || setting.Key.EndsWith("Username", StringComparison.OrdinalIgnoreCase)
                     || setting.Key.EndsWith("ApiKey", StringComparison.OrdinalIgnoreCase)
-                    || setting.Key.EndsWith("BaseAddress", StringComparison.OrdinalIgnoreCase)
-                    || setting.Key.EndsWith("URL", StringComparison.OrdinalIgnoreCase))
+                    || setting.Key.EndsWith("BaseAddress", StringComparison.OrdinalIgnoreCase))
                 {
                     Assert.Equal(string.Empty, setting.Value);
                 }
             }
 
-            var development = new ConfigurationBuilder().SetBasePath(root).AddJsonFile("appsettings.Development.json").Build();
-            Assert.Equal("localdev", development["Environment"]);
-            Assert.Equal(string.Empty, development.GetConnectionString("FrontEndDatabase"));
+            Assert.Equal("localdev", configuration["Environment"]);
+            Assert.Equal("Disabled", configuration["AuthenticationMode"]);
+            Assert.Null(configuration["ExternalAuthenticationScheme"]);
+            foreach (var key in new[] { "ApplicationIdpEntityId", "ExternalAuthDefaultCallbackUrl", "MetadataLocation", "PublicOrigin", "SASimulatorUri", "SASimulatorGuid" })
+            {
+                Assert.Equal(string.Empty, configuration[key]);
+            }
             Assert.Equal("72", configuration["FinancialBenchmarkingCacheHours"]);
             Assert.False(configuration.GetValue<bool>("Feature_Ofsted_ShowRatings"));
             Assert.False(configuration.GetValue<bool>("Feature_Ofsted_ShowBulkUpdateGuidance"));

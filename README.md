@@ -11,7 +11,7 @@ Technical documentation site can be found here [Get Information about Schools do
 Task 04 remains open; these setup steps do not imply that every application route or integration has been migrated. Task 05 release readiness must wait for Task 04 completion.
 
 - Install the .NET 10 SDK and the repository's frontend prerequisites. Use an approved local/development SQL database with the existing front-end schema and data. Do not point local development at production.
-- `Web\Edubase.Web.UI\appsettings.json` and `appsettings.Development.json` contain empty placeholders, not working credentials. Set `ConnectionStrings:FrontEndDatabase` through local user secrets or `ConnectionStrings__FrontEndDatabase` in the host environment. Never commit credentials or populated environment-specific files.
+- `Web\Edubase.Web.UI\appsettings.json` contains secret-free defaults and placeholders. Optional `appsettings.Development.json` is ignored and local-only; fresh clones do not include it. Set `ConnectionStrings:FrontEndDatabase` through local user secrets or `ConnectionStrings__FrontEndDatabase` in the host environment. Never commit credentials or populated environment-specific files.
 - From the repository root, set the connection string and build:
 
   ```powershell
@@ -26,6 +26,27 @@ Task 04 remains open; these setup steps do not imply that every application rout
 - Verify `/health`, `/about`, the home page and referenced assets over HTTPS. `/health` is liveness only. The shared page layout loads notification banners from SQL, so `/about` also requires the configured database. Missing SQL configuration or unavailable dependencies must remain visible errors, not empty-data fallbacks.
 
 Authentication, backend integration and any other non-deferred migration work still require their own Task 04 validation. Consult `DOTNET10-UPGRADE-HANDOVER-2026-11-25.md` and the Task 04 progress record for the latest verified limitations.
+
+### SAML authentication
+
+The host uses Sustainsys.Saml2.AspNetCore2 2.11.3 (MIT) with a separate five-minute external cookie and the application cookie. Set the following flat application keys through user secrets, ignored Development JSON or environment configuration. `owin:appStartup` no longer selects authentication.
+
+| Setting | Meaning |
+| --- | --- |
+| `AuthenticationMode` | `Disabled` (base default, anonymous pages only), `SecureAccess` or `Simulator`. Simulator is rejected outside `ASPNETCORE_ENVIRONMENT=Development`, regardless of the application's `Environment` value. Disabled sign-in reports unavailability rather than starting a login loop. |
+| `ApplicationIdpEntityId` | Existing application/service-provider entity ID. Required for SecureAccess; simulator defaults to its original `http://edubase.gov`. |
+| `MetadataLocation` | SecureAccess provider's HTTPS metadata URL. Its entity ID must match this URL, preserving the original configuration contract. |
+| `ExternalAuthDefaultCallbackUrl` | Application HTTPS URL ending `/Account/ExternalLoginCallback`, without query or fragment. Local profile: `https://localhost:57188/Account/ExternalLoginCallback`. |
+| `PublicOrigin` | Optional external HTTPS application origin, matching the callback origin. Set explicitly when a proxy hides the public scheme/host; do not trust arbitrary forwarded headers. |
+| `SASimulatorUri`, `SASimulatorGuid` | Simulator base URI plus its existing instance GUID. The resulting location supplies `/Metadata` and `/Federation`. Development also supports local file metadata; see below. |
+
+For the repository's existing local signed-response simulator, run `Web\LocalSetup.ps1` if its certificate/metadata have not been provisioned (the script also installs/builds frontend prerequisites). Set `AuthenticationMode=Simulator`, `SASimulatorGuid` to an empty string, and `SASimulatorUri` to the absolute **file URI** for `Web\Edubase.AcceptanceTests\.local-signin` (for example `file:///C:/src/get-information-about-schools/Web/Edubase.AcceptanceTests/.local-signin`). Set the local callback URL above and `PublicOrigin=https://localhost:57188`. The acceptance helper generates signed responses locally; `http://localhost/local-signin` is its redirect marker, not a standalone interactive sign-in web page. The hosted simulator instead needs its approved URI and GUID.
+
+The external authentication scheme is fixed to `Saml2`; no `ExternalAuthenticationScheme` setting is needed or read. Register/verify the application entity ID, `/Saml2` metadata URL and `/Saml2/Acs` assertion-consumer URL with the real provider before integration testing. Authentication settings and metadata are validated for enabled modes; missing/invalid settings fail explicitly. No environment-specific IdP values, accounts or certificates are supplied by the template.
+
+Claims are converted using the original production/simulator mappings; only the designated backend user-ID claim is sent to Texuna. Backend roles and saved-search/establishment/MAT landing precedence are retained; the callback's `returnUrl` remains unused for landing, matching original behaviour. Logout clears local application/external cookies only. Cookie name `.AspNet.ApplicationCookie` is retained for clients, but OWIN cookie tickets are not interoperable: users must sign in again after cutover.
+
+SecureAccess incoming SAML signatures require SHA-256 or stronger. Development Simulator mode also accepts legacy RSA-SHA1 signatures for compatibility with the hosted simulator; SHA-1 is obsolete and this exception must not be extended to SecureAccess. Simulator mode is rejected outside Development. Outgoing signatures remain SHA-256 in both modes, signature verification remains enabled, and unsolicited responses remain disabled. The repository's separate local acceptance-test helper already signs with SHA-256. Protocol failures go to `/Unauthorized/LoginFailed` and log failure type/trace ID, not assertion contents. Hosted restart/scale-out testing must verify persistent/shared, protected ASP.NET Core Data Protection keys and SAML request-state/replay behavior across instances. Real provider, browser and approved SQL/backend sign-in verification are still required; isolated HTTPS signed-SAML tests do not establish deployment readiness.
 
 ### Backend APIs and third-party settings
 
@@ -69,4 +90,4 @@ The named clients `Texuna`, `Lookup` and `GovernorSearch` are now connected thro
 
 Application caching reads host settings: `localdev` uses the existing in-process cache; hosted environments require `ConnectionStrings:Redis`. Blob content reads `ConnectionStrings:DataConnectionString` lazily; registration does not create containers or change permissions. Neither configures hosted distributed session. No Table Storage path was restored for SQL-only data areas.
 
-A real HTTPS host has exercised download-progress polling through a loopback backend with synthetic credentials; main/lookup/governor routing is separately verified with deterministic handlers. **Actual development SQL/backend journeys remain unverified.** Account authentication remains deferred, and legacy Admin cleanup plus Application Insights provider/export configuration remain Task 04 work. Wrapper logs contain request metadata, not query strings, credentials, headers or bodies; built-in factory URL logging is removed for these clients. The old recorder switches do not configure this logging. The base CSP now preserves the original Framework external-origin allowlist and nonce marker; actual maps/analytics/browser behavior still requires verification.
+A real HTTPS host has exercised download-progress polling through a loopback backend with synthetic credentials; main/lookup/governor routing is separately verified with deterministic handlers. **Actual development SQL/backend journeys remain unverified.** Account SAML wiring and isolated signed-response validation are implemented; real-provider/browser/SQL/backend sign-in remains unverified. Legacy Admin cleanup plus Application Insights provider/export configuration remain Task 04 work. Wrapper logs contain request metadata, not query strings, credentials, headers or bodies; built-in factory URL logging is removed for these clients. The old recorder switches do not configure this logging. The base CSP now preserves the original Framework external-origin allowlist and nonce marker; actual maps/analytics/browser behavior still requires verification.

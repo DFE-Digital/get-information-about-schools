@@ -8,7 +8,6 @@ using Edubase.Data.Repositories.EF;
 using Edubase.Web.UI.Controllers.Api;
 using Edubase.Web.UI.Helpers.ModelBinding;
 using Edubase.Web.UI.Helpers.ValueProviders;
-using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -62,16 +61,7 @@ public static class CoreServiceRegistration
             options.IdleTimeout = sessionExpireTimeSpan;
         });
 
-        services
-            .AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
-            .AddCookie(options =>
-            {
-                options.LoginPath = "/Account/Login";
-                options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
-                options.Cookie.SameSite = SameSiteMode.Lax;
-                options.ExpireTimeSpan = sessionExpireTimeSpan;
-                options.SlidingExpiration = true;
-            });
+        services.AddWebUiAuthentication(configuration, sessionExpireTimeSpan);
 
         services.AddAuthorization();
         services.AddAntiforgery(options =>

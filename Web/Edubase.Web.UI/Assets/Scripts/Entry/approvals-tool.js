@@ -271,6 +271,7 @@ new Vue({
         };
 
         const headers = {
+          'X-CSRF-TOKEN': document.querySelector('input[name="__RequestVerificationToken"]').value,
           'Content-Type': 'application/json; charset=utf-8',
           'Data-Type': 'json',
         }
@@ -328,7 +329,7 @@ new Vue({
 
         axios.post(self.confirmUrl, params, {
           headers: {
-            'RequestVerificationToken': token,
+            'X-CSRF-TOKEN': token,
             'Content-Type': 'application/json; charset=utf-8',
             'Data-Type': 'json'
           }

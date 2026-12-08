@@ -32,7 +32,7 @@ namespace Edubase.Web.UI.Controllers.Api
 
         [Route("api/approvals/change-request"), HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> ActionAsync(PendingChangeRequestAction model)
+        public async Task<IActionResult> ActionAsync([FromBody] PendingChangeRequestAction model)
         {
             var result = await _approvalService.ActionAsync(model, User);
             return result.Success

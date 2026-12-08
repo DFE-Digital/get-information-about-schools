@@ -18,11 +18,15 @@ namespace Edubase.Web.UI.Filters
             }
 
             var user = context.HttpContext.User;
+            if (context.ActionDescriptor.EndpointMetadata.OfType<IAllowAnonymous>().Any())
+            {
+                return;
+            }
             if (!(user?.Identity?.IsAuthenticated ?? false))
             {
                 var returnUrl = context.HttpContext.Request.Path + context.HttpContext.Request.QueryString;
-                var redirectUrl = $"/Account/ExternalLoginCallback?ReturnUrl={Uri.EscapeDataString(returnUrl.ToString())}";
-                context.Result = new ChallengeResult(new AuthenticationProperties { RedirectUri = redirectUrl });
+                var redirectUrl = $"/Account/Login?ReturnUrl={Uri.EscapeDataString(returnUrl.ToString())}";
+                context.Result = new RedirectResult(redirectUrl);
                 return;
             }
 
