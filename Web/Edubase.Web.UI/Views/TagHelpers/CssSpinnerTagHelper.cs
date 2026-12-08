@@ -9,6 +9,7 @@ public class CssSpinnerTagHelper : TagHelper
     public override void Process(TagHelperContext context, TagHelperOutput output)
     {
         output.TagName = "div";
+        output.TagMode = TagMode.StartTagAndEndTag;
         output.Attributes.SetAttribute("id", "loading-spinner");
         output.Attributes.SetAttribute("class", "lds-spinner");
 

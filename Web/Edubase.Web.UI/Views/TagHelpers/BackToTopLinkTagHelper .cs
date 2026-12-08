@@ -8,6 +8,7 @@ public class BackToTopLinkTagHelper : TagHelper
     public override void Process(TagHelperContext context, TagHelperOutput output)
     {
         output.TagName = "a";
+        output.TagMode = TagMode.StartTagAndEndTag;
         output.Attributes.SetAttribute("class", "back-to-top-link");
         output.Attributes.SetAttribute("href", "#top");
 

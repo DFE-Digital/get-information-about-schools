@@ -17,6 +17,7 @@ public class SelectorTagHelper : TagHelper
     public override void Process(TagHelperContext context, TagHelperOutput output)
     {
         output.TagName = "div";
+        output.TagMode = TagMode.StartTagAndEndTag;
         output.Attributes.SetAttribute("class", $"selector-wrapper {AdditionalClassName}".Trim());
 
         TagBuilder labelTag = new("label");

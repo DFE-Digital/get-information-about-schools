@@ -10,6 +10,7 @@ public class FilterSkipLinkTagHelper : TagHelper
     public override void Process(TagHelperContext context, TagHelperOutput output)
     {
         output.TagName = "a";
+        output.TagMode = TagMode.StartTagAndEndTag;
         output.Attributes.SetAttribute("href", TargetId);
         output.Attributes.SetAttribute("class", "govuk-visually-hidden-focusable gias-filter-skip-link");
         output.Content.SetContent("Skip to results");

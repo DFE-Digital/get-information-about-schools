@@ -8,6 +8,7 @@ public class MapButtonIconTagHelper : TagHelper
     public override void Process(TagHelperContext context, TagHelperOutput output)
     {
         output.TagName = "svg";
+        output.TagMode = TagMode.StartTagAndEndTag;
         output.Attributes.SetAttribute("width", "20px");
         output.Attributes.SetAttribute("height", "30px");
         output.Attributes.SetAttribute("viewBox", "0 0 20 30");

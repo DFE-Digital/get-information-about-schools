@@ -8,6 +8,7 @@ public class FilterIconTagHelper : TagHelper
     public override void Process(TagHelperContext context, TagHelperOutput output)
     {
         output.TagName = "svg";
+        output.TagMode = TagMode.StartTagAndEndTag;
         output.Attributes.SetAttribute("width", "20");
         output.Attributes.SetAttribute("height", "20");
         output.Attributes.SetAttribute("viewBox", "0 0 30 30");
