@@ -60,6 +60,7 @@ namespace Edubase.AcceptanceTests.Configuration
             foreach (var entry in configuration.Element("appSettings")?.Elements("add") ?? Enumerable.Empty<XElement>())
             {
                 var value = (string) entry.Attribute("value");
+
                 switch ((string) entry.Attribute("key"))
                 {
                     case "GiasFrontEndBaseAddress": settings.GiasFrontEnd.BaseAddress = value; break;

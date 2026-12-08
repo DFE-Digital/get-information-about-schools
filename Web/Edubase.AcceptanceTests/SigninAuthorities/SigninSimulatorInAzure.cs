@@ -53,7 +53,9 @@ namespace Edubase.AcceptanceTests.SigninAuthorities
             };
 
             string signInSimulatorUri = GetSimulatorUrl(environment);
+
             var signInDocument = await simulatorApi.PostFormAsync(signInSimulatorUri, signInFormData);
+
             var samlResponse = signInDocument.QuerySelector("input[name='SAMLResponse']").GetAttribute("value");
 
             return (samlResponse!, relayState!);
@@ -86,7 +88,7 @@ namespace Edubase.AcceptanceTests.SigninAuthorities
                 throw new InvalidOperationException(
                     $"Expected the sign-in endpoint to return a redirect Location, but it did not. " +
                     $"Request URI: '{signInButton.RequestUri}', final response URI: '{finalResponseUri}', " +
-                    $"status: {(int)signInButtonResponse.StatusCode} {signInButtonResponse.StatusCode} " +
+                    $"status: {(int) signInButtonResponse.StatusCode} {signInButtonResponse.StatusCode} " +
                     $"({signInButtonResponse.ReasonPhrase})." +
                     (string.IsNullOrEmpty(responseHeaderDetails) ? string.Empty : $" Response headers: {responseHeaderDetails}."));
             }

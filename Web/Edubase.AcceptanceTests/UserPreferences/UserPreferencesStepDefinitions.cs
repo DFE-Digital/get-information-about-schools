@@ -2,7 +2,6 @@ using Edubase.AcceptanceTests.Establishments;
 using Edubase.AcceptanceTests.GiasFrontEnd;
 using Edubase.AcceptanceTests.Users;
 using Xunit;
-using static System.Net.WebRequestMethods;
 
 namespace Edubase.AcceptanceTests.UserPreferences
 {
@@ -99,7 +98,7 @@ namespace Edubase.AcceptanceTests.UserPreferences
                 acceptanceTestLogger.LogInformation(
                     $"Token differs for user '{difference.RowKey}': source='{difference.SourceToken ?? "<null>"}', " +
                     $"target='{difference.TargetToken ?? "<null>"}'.");
-        }
+            }
 
             Assert.Empty(missingSourceUserIds);
             Assert.True(sourceUserPreferences.Count <= targetUserPreferences.Count);

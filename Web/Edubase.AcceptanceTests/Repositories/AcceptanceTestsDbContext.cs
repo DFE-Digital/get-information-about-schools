@@ -1,4 +1,3 @@
-using Edubase.AcceptanceTests.UserPreferences;
 using Microsoft.EntityFrameworkCore;
 
 namespace Edubase.AcceptanceTests.Repositories

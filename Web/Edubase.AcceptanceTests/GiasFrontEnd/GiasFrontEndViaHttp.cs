@@ -26,10 +26,13 @@ namespace Edubase.AcceptanceTests.GiasFrontEnd
         public async Task<EstablishmentSearchFilterState> GetEstablishmentSearchFilterState()
         {
             using var document = await GetHtmlAsync("/Establishments/Search?SearchType=EstablishmentAll");
+
             var token = document.QuerySelector("#SavedFilterToken")
                 ?? throw new InvalidOperationException("Saved filter token field not found.");
+
             var savedFilter = document.QuerySelector("#filter-set-saved")
                 ?? throw new InvalidOperationException("Saved filter option not found.");
+
             var resultCount = document.QuerySelector("#results-container #list-count")
                 ?? throw new InvalidOperationException("Search result count not found.");
 
@@ -87,6 +90,7 @@ namespace Edubase.AcceptanceTests.GiasFrontEnd
         public async Task<EstablishmentSearchResults> GetEstablishmentSearchResults(EstablishmentSearchFilter filter)
         {
             using var content = filter.AsFormUrlEncodedContent();
+
             var queryString = await content.ReadAsStringAsync();
 
             return await GetEstablishmentSearchResultsFromJsonAsync($"?{queryString}");

@@ -1,5 +1,4 @@
 using Azure.Data.Tables;
-using Edubase.AcceptanceTests.DependencyInjection;
 using Edubase.AcceptanceTests.Users;
 
 namespace Edubase.AcceptanceTests.UserPreferences

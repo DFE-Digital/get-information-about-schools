@@ -33,37 +33,33 @@ namespace Edubase.AcceptanceTests.GiasFrontEnd
         private async Task StartBrowser()
         {
             if (page != null)
+            {
                 return;
+            }
 
             playwright = await Playwright.CreateAsync();
+
             browser = await playwright.Chromium.LaunchAsync();
 
             var baseAddress = new Uri(settings.GiasFrontEnd.BaseAddress);
+
             var options = new BrowserNewContextOptions
             {
                 BaseURL = settings.GiasFrontEnd.BaseAddress,
                 ViewportSize = new ViewportSize { Width = 1440, Height = 1000 },
-                IgnoreHTTPSErrors = settings.UseLocalSignIn && baseAddress.IsLoopback
+                IgnoreHTTPSErrors = settings.UseLocalSignIn && baseAddress.IsLoopback,
+                HttpCredentials = new HttpCredentials
+                {
+                    Username = settings.GiasFrontEnd.HttpAuthModuleUserName,
+                    Password = settings.GiasFrontEnd.HttpAuthModulePassword,
+                    Origin = baseAddress.GetLeftPart(UriPartial.Authority)
+                }
             };
 
-            // The password may itself contain colons.
-            var credentials = settings.GiasFrontEnd.HttpAuthModuleCredentials;
-            if (!string.IsNullOrEmpty(credentials))
-            {
-                var separator = credentials.IndexOf(':');
-                if (separator < 0)
-                    throw new InvalidOperationException("HTTP authentication credentials must have the form username:password.");
-
-                options.HttpCredentials = new HttpCredentials
-                {
-                    Username = credentials[..separator],
-                    Password = credentials[(separator + 1)..],
-                    Origin = baseAddress.GetLeftPart(UriPartial.Authority)
-                };
-            }
-
             var context = await browser.NewContextAsync(options);
+
             context.SetDefaultTimeout(30_000);
+
             page = await context.NewPageAsync();
         }
 
@@ -74,11 +70,14 @@ namespace Edubase.AcceptanceTests.GiasFrontEnd
             if (settings.UseLocalSignIn)
             {
                 await Page.Context.UnrouteAsync(new System.Text.RegularExpressions.Regex(@"/Account/Login(\?|$)"));
+
                 await new LocalSignInRoute(settings, user).InstallAsync(Page);
             }
 
             if (Page.Url == "about:blank")
+            {
                 await Page.GotoAsync("/");
+            }
 
             await Page.GetByRole(AriaRole.Link, new() { Name = "Sign in", Exact = true }).ClickAsync();
 
@@ -96,7 +95,9 @@ namespace Edubase.AcceptanceTests.GiasFrontEnd
                 await Page.Locator("#binding_post").CheckAsync();
 
                 while (await Page.Locator(".attribute-row").CountAsync() > 0)
+                {
                     await Page.Locator(".attribute-row .remove-attribute").First.ClickAsync();
+                }
 
                 foreach (var type in new[] { "http://www.edubase.gov.uk/SAUserId", "urn:oid:2.5.4.45" })
                 {
@@ -121,8 +122,11 @@ namespace Edubase.AcceptanceTests.GiasFrontEnd
         public async Task<string> TokenizeEstablishmentSearchFilter(EstablishmentSearchFilter filter)
         {
             await StartBrowser();
+
             using var content = filter.AsFormUrlEncodedContent();
+
             var query = HttpUtility.ParseQueryString(await content.ReadAsStringAsync());
+
             query.Remove("c");
 
             await Page.GotoAsync(WebRoutes.SearchEstablishment);
@@ -130,7 +134,9 @@ namespace Edubase.AcceptanceTests.GiasFrontEnd
             await Page.Locator("#all-search-submit").ClickAsync();
 
             if (query.ToString() != "SearchType=EstablishmentAll&z=a")
+            {
                 await Page.GotoAsync($"/Establishments/Search?{query}");
+            }
 
             await WaitForSearchResults();
 
@@ -144,8 +150,11 @@ namespace Edubase.AcceptanceTests.GiasFrontEnd
                     var response = await Page.RunAndWaitForResponseAsync(
                         () => checkbox.CheckAsync(),
                         response => response.Url.Contains("/Search/results-js", StringComparison.OrdinalIgnoreCase));
+
                     if (!response.Ok)
+                    {
                         throw new HttpRequestException($"Filtering search results returned HTTP {response.Status}.");
+                    }
 
                     await Expect(Page.Locator("#results-notification")).ToContainTextAsync("Search results loaded.");
                     await WaitForSearchResults();
@@ -155,6 +164,7 @@ namespace Edubase.AcceptanceTests.GiasFrontEnd
             {
                 var csrfToken = await Page.Locator("meta[name='csrf-token']").GetAttributeAsync("content")
                     ?? throw new InvalidOperationException("The search page contains no CSRF token.");
+
                 var response = await Page.Context.APIRequest.PostAsync("/api/tokenize", new()
                 {
                     Data = await content.ReadAsStringAsync(),
@@ -167,11 +177,15 @@ namespace Edubase.AcceptanceTests.GiasFrontEnd
                 try
                 {
                     if (!response.Ok)
+                    {
                         throw new HttpRequestException($"Tokenizing the filter set returned HTTP {response.Status}.");
+                    }
 
                     var token = (string?) JObject.Parse(await response.TextAsync())["token"]
                         ?? throw new InvalidOperationException("Token not found.");
+
                     await Page.GotoAsync($"/Establishments/Search?tok={Uri.EscapeDataString(token)}");
+
                     return token;
                 }
                 finally
@@ -187,15 +201,22 @@ namespace Edubase.AcceptanceTests.GiasFrontEnd
         public async Task SaveEstablishmentSearchFilter(string token)
         {
             var currentToken = HttpUtility.ParseQueryString(new Uri(Page.Url).Query)["tok"];
+
             if (currentToken != token)
+            {
                 await Page.GotoAsync($"/Establishments/Search?tok={Uri.EscapeDataString(token)}");
+            }
 
             await Page.GetByLabel("Custom set (choose filters below)", new() { Exact = true }).CheckAsync();
+
             var response = await Page.RunAndWaitForResponseAsync(
                 () => Page.GetByRole(AriaRole.Button, new() { Name = "Save filter set", Exact = true }).ClickAsync(),
                 response => response.Url.Contains("/api/save-search-token", StringComparison.OrdinalIgnoreCase));
+
             if (!response.Ok)
+            {
                 throw new HttpRequestException($"Saving the filter set returned HTTP {response.Status}.");
+            }
 
             await Expect(Page.Locator(".gias-filter-save--alert:not(.hidden)")).ToHaveTextAsync("Filter set saved");
             await Expect(TokenField).ToHaveValueAsync(token);
@@ -209,7 +230,9 @@ namespace Edubase.AcceptanceTests.GiasFrontEnd
                 () => Page.GetByRole(AriaRole.Button, new() { Name = "Delete my saved filter set", Exact = true }).ClickAsync(),
                 response => response.Url.Contains("/api/save-search-token", StringComparison.OrdinalIgnoreCase));
             if (!response.Ok)
+            {
                 throw new HttpRequestException($"Deleting the filter set returned HTTP {response.Status}.");
+            }
 
             await Expect(Page.Locator(".gias-filter-save--alert:not(.hidden)")).ToHaveTextAsync("Filter set deleted");
         }
@@ -260,11 +283,16 @@ namespace Edubase.AcceptanceTests.GiasFrontEnd
         public async Task<T> GetAsync<T>(string url)
         {
             await StartBrowser();
+
             var response = await Page.Context.APIRequest.GetAsync(url);
+
             try
             {
                 if (!response.Ok)
+                {
                     throw new HttpRequestException($"GET '{url}' returned HTTP {response.Status}.");
+                }
+
                 return JsonConvert.DeserializeObject<T>(await response.TextAsync())
                     ?? throw new InvalidOperationException($"No JSON value returned by '{url}'.");
             }
@@ -277,10 +305,14 @@ namespace Edubase.AcceptanceTests.GiasFrontEnd
         public async Task<IHtmlDocument> GetHtmlAsync(string url)
         {
             await StartBrowser();
+
             var response = await Page.GotoAsync(url)
                 ?? throw new InvalidOperationException($"No response returned by '{url}'.");
+
             if (!response.Ok)
+            {
                 throw new HttpRequestException($"GET '{url}' returned HTTP {response.Status}.");
+            }
 
             return await new HtmlParser().ParseDocumentAsync(await Page.ContentAsync());
         }
@@ -288,15 +320,23 @@ namespace Edubase.AcceptanceTests.GiasFrontEnd
         public async Task<IHtmlDocument> PostFormAsync(string url, IEnumerable<KeyValuePair<string, string>> formData)
         {
             await StartBrowser();
+
             var form = Page.Context.APIRequest.CreateFormData();
+
             foreach (var field in formData)
+            {
                 form.Append(field.Key, field.Value);
+            }
 
             var response = await Page.Context.APIRequest.PostAsync(url, new() { Form = form });
+
             try
             {
                 if (!response.Ok)
+                {
                     throw new HttpRequestException($"POST '{url}' returned HTTP {response.Status}.");
+                }
+
                 return await new HtmlParser().ParseDocumentAsync(await response.TextAsync());
             }
             finally
@@ -312,7 +352,9 @@ namespace Edubase.AcceptanceTests.GiasFrontEnd
             try
             {
                 if (browser != null)
+                {
                     await browser.CloseAsync();
+                }
             }
             finally
             {

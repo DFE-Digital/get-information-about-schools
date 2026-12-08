@@ -21,7 +21,7 @@ namespace Edubase.AcceptanceTests.DependencyInjection
             var settings = Settings.CreateFromXml("Configuration/acceptance.tests.config.alwaysignore");
 
             var services = new ServiceCollection();
-            
+
             services.AddAcceptanceTestLogging();
             services.AddSingleton(settings);
 
@@ -85,9 +85,9 @@ namespace Edubase.AcceptanceTests.DependencyInjection
             // Give each scenario its own handler and authenticated session.
             services.AddScoped<HttpClientHandler>(_ =>
             {
-                var credentials = settings.GiasFrontEnd.HttpAuthModuleCredentials.Split(':');
-
-                var networkCredentials = new NetworkCredential(credentials[0], credentials[1]);
+                var networkCredentials = new NetworkCredential(
+                    settings.GiasFrontEnd.HttpAuthModuleUserName,
+                    settings.GiasFrontEnd.HttpAuthModulePassword);
 
                 return new HttpClientHandler
                 {

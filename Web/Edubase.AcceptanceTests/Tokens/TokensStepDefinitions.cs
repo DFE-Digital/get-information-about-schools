@@ -1,7 +1,6 @@
 using Edubase.AcceptanceTests.Establishments;
 using Edubase.AcceptanceTests.GiasFrontEnd;
 using Edubase.AcceptanceTests.Users;
-using Reqnroll;
 using Xunit;
 
 namespace Edubase.AcceptanceTests
@@ -27,6 +26,7 @@ namespace Edubase.AcceptanceTests
         public async Task GivenThatIAmALogged_InGIASUser()
         {
             user = await users.GetBackOfficeUser();
+
             await giasFrontEnd.SignIn(user);
         }
 
@@ -59,6 +59,7 @@ namespace Edubase.AcceptanceTests
         public async Task ThenTheSystemShouldRememberMyPreviouslySavedFilterSet()
         {
             var state = await giasFrontEnd.GetEstablishmentSearchFilterState();
+
             Assert.Equal(savedToken, state.SavedToken);
             Assert.True(state.IsSavedFilterSelected);
         }
@@ -67,6 +68,7 @@ namespace Edubase.AcceptanceTests
         public async Task ThenMySavedFilterSetShouldBeAvailableForMeToSelectAndApply()
         {
             var state = await giasFrontEnd.GetEstablishmentSearchFilterState();
+
             Assert.True(state.IsSavedFilterAvailable);
         }
 
@@ -74,6 +76,7 @@ namespace Edubase.AcceptanceTests
         public async Task ThenTheSavedFilterSetShouldRetainTheFilterCriteriaIPreviouslySelected()
         {
             var state = await giasFrontEnd.GetEstablishmentSearchFilterState();
+
             Assert.Equal(filter.EducationPhaseIds.OrderBy(id => id), state.EducationPhaseIds.OrderBy(id => id));
         }
 
@@ -81,6 +84,7 @@ namespace Edubase.AcceptanceTests
         public async Task ThenApplyingTheSavedFilterSetShouldReturnTheSameFilteringResults_()
         {
             var state = await giasFrontEnd.GetEstablishmentSearchFilterState();
+
             Assert.Equal(resultCount, state.ResultCount);
         }
     }
