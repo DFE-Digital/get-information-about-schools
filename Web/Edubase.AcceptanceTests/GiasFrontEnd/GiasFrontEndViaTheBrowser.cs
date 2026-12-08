@@ -13,7 +13,7 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Edubase.AcceptanceTests.GiasFrontEnd
 {
-    internal sealed class GiasFrontEndViaTheBrowser : IGiasFrontEnd, IDisposable, IAsyncDisposable
+    internal sealed class GiasFrontEndViaTheBrowser : IGiasFrontEnd
     {
         private readonly Settings settings;
         private IPlaywright? playwright;
