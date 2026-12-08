@@ -42,6 +42,7 @@ var app = builder.Build();
 
 app.UseExceptionHandler("/error");
 app.UseHsts();
+app.UseMiddleware<ContentSecurityPolicyMiddleware>();
 
 app.UseStatusCodePagesWithReExecute("/Error/{0}");
 
