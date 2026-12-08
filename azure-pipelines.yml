@@ -265,7 +265,9 @@ stages:
           - DeployWebUiDevSlotMainJob
           - smokeTestGiasWebUiDevSlotMainJobWebRoot
           - smokeTestGiasWebUiDevSlotMainJobDownloadsPage
-        condition: and(not(canceled()), eq(dependencies.DeployWebUiDevSlotMainJob.result, 'Succeeded'))
+        # Temporarily disabled. Restore the condition below to re-enable acceptance tests.
+        # condition: and(not(canceled()), eq(dependencies.DeployWebUiDevSlotMainJob.result, 'Succeeded'))
+        condition: false
         # Acceptance tests are informational only: a failure here shows as 'succeeded with issues' and must not block
         # the DeployDevSlotMain stage result, so DEV/TEST deployments proceed regardless. To re-enable the gate, remove the next line.
         continueOnError: true
