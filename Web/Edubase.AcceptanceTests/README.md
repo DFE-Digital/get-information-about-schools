@@ -148,9 +148,19 @@ deserialising JSON with Newtonsoft.Json or parsing HTML.
 response into an AngleSharp HTML document, retaining its address, status and headers.
 The sign-in code uses selectors against these documents to extract form values and tokens.
 
-These are HTTP-based acceptance tests against a separately running application. They do
-not launch a browser or exercise browser rendering and JavaScript. HTML parsing supports
-the sign-in flow; establishment assertions use the front end's JSON endpoint.
+Most scenarios use HTTP against a separately running application. The Tokens feature
+uses [GiasFrontEndViaTheBrowser](GiasFrontEnd/GiasFrontEndViaTheBrowser.cs), which owns
+Playwright, its browser session, browser-based sign-in and the saved-filter interactions.
+Its bindings receive `IGiasFrontEnd` and assert a transport-independent filter-state
+snapshot, including the saved token, selected education phases and displayed result count.
+The browser implementation waits for filter refreshes and successful persistence before
+continuing. The scenario dependency scope closes the browser, including on failure.
+
+To run Tokens, install Chromium once after building the acceptance-test project:
+
+```powershell
+& .\Web\Edubase.AcceptanceTests\bin\Debug\net10.0\playwright.ps1 install chromium
+```
 
 ## Wiring and scenario isolation
 
@@ -162,7 +172,7 @@ for each scenario:
 | --- | --- |
 | `IUsers` | `UsersFromHardCodedValues` |
 | `IEstablishments` | `EstablishmentsFromGiasFrontEnd` |
-| `IGiasFrontEnd` | `GiasFrontEndViaHttp` |
+| `IGiasFrontEnd` | `GiasFrontEndViaTheBrowser` for Tokens; `GiasFrontEndViaHttp` for other features |
 | `ISignInAuthority` | `SigninSimulatorOnLocalMachine` or `SigninSimulatorInAzure`, selected by `UseLocalSignIn` |
 | `IApi` for simulator requests | `HttpApi` using the named `AzureSignInSimulator` client |
 
@@ -192,7 +202,8 @@ configured test identity and establishment data are available.
 The runner does not start or seed the application.
 
 From a separate Visual Studio instance open Test Explorer and execute the Acceptance Tests
-as required in the usual way. That tests should issue HTTP requests to the running Web app.
+as required in the usual way. Tokens launches headless Chromium; the other features issue
+HTTP requests to the running Web app.
 
 The main scenario compares exact data, including the trailing `1` in the establishment
 name shown above. Changes to that environment's data can therefore cause failures

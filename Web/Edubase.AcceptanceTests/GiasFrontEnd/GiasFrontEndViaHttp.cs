@@ -23,6 +23,28 @@ namespace Edubase.AcceptanceTests.GiasFrontEnd
             await signInAuthority.SignIn(user);
         }
 
+        public async Task<EstablishmentSearchFilterState> GetEstablishmentSearchFilterState()
+        {
+            using var document = await GetHtmlAsync("/Establishments/Search?SearchType=EstablishmentAll");
+            var token = document.QuerySelector("#SavedFilterToken")
+                ?? throw new InvalidOperationException("Saved filter token field not found.");
+            var savedFilter = document.QuerySelector("#filter-set-saved")
+                ?? throw new InvalidOperationException("Saved filter option not found.");
+            var resultCount = document.QuerySelector("#results-container #list-count")
+                ?? throw new InvalidOperationException("Search result count not found.");
+
+            return new EstablishmentSearchFilterState
+            {
+                SavedToken = token.GetAttribute("value") ?? "",
+                IsSavedFilterSelected = savedFilter.HasAttribute("checked"),
+                IsSavedFilterAvailable = !savedFilter.HasAttribute("disabled"),
+                EducationPhaseIds = document.QuerySelectorAll("#option-select-phase-of-education input[name='c']:checked")
+                    .Select(input => int.Parse(input.GetAttribute("value")!, System.Globalization.CultureInfo.InvariantCulture))
+                    .ToArray(),
+                ResultCount = resultCount.TextContent
+            };
+        }
+
         public async Task<string> TokenizeEstablishmentSearchFilter(EstablishmentSearchFilter establishmentSearchFilter)
         {
             using var request = new HttpRequestMessage(HttpMethod.Post, "/api/tokenize")
