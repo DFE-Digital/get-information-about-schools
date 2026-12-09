@@ -15,16 +15,16 @@ namespace Edubase.AcceptanceTests.Users
             {
                 return new User
                 {
-                    NameId = "user_20170322155311_3600264",
-                    AttributeStatementValue = "3600264",
+                    UserName = "user_20170322155311_3600264",
+                    SaUserId = "3600264",
                     Comment = "GIAS Backoffice - TESTER ONLY"
                 };
             }
 
             return new User
             {
-                NameId = "user_20170322155311_3600154",
-                AttributeStatementValue = "3600154",
+                UserName = "user_20170322155311_3600154",
+                SaUserId = "3600154",
                 Comment = "GIAS Backoffice - TESTER ONLY"
             };
         }

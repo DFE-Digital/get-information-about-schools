@@ -29,36 +29,36 @@ namespace Edubase.AcceptanceTests.SigninAuthorities
         private async Task<(string SamlResponse, string RelayState)> GetSamlResponse(User user, Uri authorityLocation, Uri assertionConsumerServiceUrl)
         {
             // Step 2: GET to Sign-In Simulator
-            var signInSimDocument = await simulatorApi.GetHtmlAsync(authorityLocation.AbsoluteUri);
-            var assertionModelId = signInSimDocument.QuerySelector("#AssertionModel_InResponseTo").GetAttribute("value");
-            var relayState = signInSimDocument.QuerySelector("#AssertionModel_RelayState").GetAttribute("value");
+            var azureSimulatorDocument = await simulatorApi.GetHtmlAsync(authorityLocation.AbsoluteUri);
+            var azureSimulatorInResponseTo = azureSimulatorDocument.QuerySelector("#AssertionModel_InResponseTo").GetAttribute("value");
+            var azureSimulatorRelayState = azureSimulatorDocument.QuerySelector("#AssertionModel_RelayState").GetAttribute("value");
 
-            // Step 3: POST form to simulator
-            var signInFormData = new List<KeyValuePair<string, string>>
+            // These form keys belong to the external simulator, not a GIAS Razor view.
+            var azureSimulatorFormData = new List<KeyValuePair<string, string>>
             {
                 new("CustomDescription", GetCustomDescription(environment)),
-                new("AssertionModel.InResponseTo", assertionModelId),
+                new("AssertionModel.InResponseTo", azureSimulatorInResponseTo),
                 new("AssertionModel.AssertionConsumerServiceUrl", assertionConsumerServiceUrl.AbsoluteUri),
                 new("AssertionModel.Audience", "http://edubase.gov"),
                 new("AssertionModel.ResponseBinding", "HttpPost"),
-                new("AssertionModel.RelayState", relayState),
-                new("AssertionModel.NameId", user.NameId),
+                new("AssertionModel.RelayState", azureSimulatorRelayState),
+                new("AssertionModel.UserName", user.UserName),
                 new("AssertionModel.SessionIndex", "42"),
                 new("AssertionModel.AttributeStatements.Index", "0"),
                 new("AssertionModel.AttributeStatements[0].Type", "http://www.edubase.gov.uk/SAUserId"),
-                new("AssertionModel.AttributeStatements[0].Value", user.AttributeStatementValue),
+                new("AssertionModel.AttributeStatements[0].Value", user.SaUserId),
                 new("AssertionModel.AttributeStatements.Index", "1"),
                 new("AssertionModel.AttributeStatements[1].Type", "urn:oid:2.5.4.45"),
-                new("AssertionModel.AttributeStatements[1].Value", user.AttributeStatementValue)
+                new("AssertionModel.AttributeStatements[1].Value", user.SaUserId)
             };
 
-            string signInSimulatorUri = GetSimulatorUrl(environment);
+            string azureSimulatorUri = GetSimulatorUrl(environment);
 
-            var signInDocument = await simulatorApi.PostFormAsync(signInSimulatorUri, signInFormData);
+            var azureSimulatorResponseDocument = await simulatorApi.PostFormAsync(azureSimulatorUri, azureSimulatorFormData);
 
-            var samlResponse = signInDocument.QuerySelector("input[name='SAMLResponse']").GetAttribute("value");
+            var samlResponse = azureSimulatorResponseDocument.QuerySelector("input[name='SAMLResponse']").GetAttribute("value");
 
-            return (samlResponse!, relayState!);
+            return (samlResponse!, azureSimulatorRelayState!);
         }
 
         private async Task<(Uri AuthorityLocation, IEnumerable<string> Cookies)> StartSignIn()

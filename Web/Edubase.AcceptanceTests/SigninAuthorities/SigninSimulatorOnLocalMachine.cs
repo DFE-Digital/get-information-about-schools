@@ -42,8 +42,8 @@ namespace Edubase.AcceptanceTests.SigninAuthorities
             try
             {
                 ArgumentNullException.ThrowIfNull(user);
-                ArgumentException.ThrowIfNullOrWhiteSpace(user.NameId);
-                ArgumentException.ThrowIfNullOrWhiteSpace(user.AttributeStatementValue);
+                ArgumentException.ThrowIfNullOrWhiteSpace(user.UserName);
+                ArgumentException.ThrowIfNullOrWhiteSpace(user.SaUserId);
 
                 // GIAS creates its normal SAML request and correlation cookie.
                 using var login = await httpClient.GetAsync(WebRoutes.SignIn);
@@ -122,9 +122,9 @@ namespace Edubase.AcceptanceTests.SigninAuthorities
 
             var identity = new ClaimsIdentity(new[]
             {
-                new Claim(ClaimTypes.NameIdentifier, user.NameId),
-                new Claim("http://www.edubase.gov.uk/SAUserId", user.AttributeStatementValue),
-                new Claim("urn:oid:2.5.4.45", user.AttributeStatementValue)
+                new Claim(ClaimTypes.NameIdentifier, user.UserName),
+                new Claim("http://www.edubase.gov.uk/SAUserId", user.SaUserId),
+                new Claim("urn:oid:2.5.4.45", user.SaUserId)
             });
             var response = new Saml2Response(new EntityId(Issuer), certificate, acs,
                 new Saml2Id(requestId), null, new Uri(Audience), new[] { identity });

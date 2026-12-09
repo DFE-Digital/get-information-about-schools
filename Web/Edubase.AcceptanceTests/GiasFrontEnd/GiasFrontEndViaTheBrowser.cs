@@ -4,6 +4,8 @@ using AngleSharp.Html.Dom;
 using AngleSharp.Html.Parser;
 using Edubase.AcceptanceTests.Configuration;
 using Edubase.AcceptanceTests.Establishments;
+using Edubase.AcceptanceTests.GiasFrontEnd.Pages;
+using Edubase.AcceptanceTests.SigninAuthorities.Pages;
 using Edubase.AcceptanceTests.Tokens;
 using Edubase.AcceptanceTests.Users;
 using Microsoft.Playwright;
@@ -13,26 +15,29 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Edubase.AcceptanceTests.GiasFrontEnd
 {
-    internal sealed class GiasFrontEndViaTheBrowser : IGiasFrontEnd
+    internal sealed class GiasFrontEndViaTheBrowser : IGiasFrontEnd, IDisposable, IAsyncDisposable
     {
         private readonly Settings settings;
         private IPlaywright? playwright;
         private IBrowser? browser;
-        private IPage? page;
+        private IPage? browserTab;
 
         public GiasFrontEndViaTheBrowser(Settings settings)
         {
             this.settings = settings;
         }
 
-        public IPage Page => page ?? throw new InvalidOperationException("The browser has not been started.");
-        private ILocator SavedFilterOption => Page.GetByLabel("My saved filter set", new() { Exact = true });
-        private ILocator TokenField => Page.Locator("#SavedFilterToken");
-        private ILocator ResultCount => Page.Locator("#results-container #list-count").First;
+        private IPage BrowserTab => browserTab ?? throw new InvalidOperationException("The browser has not been started.");
+        private GiasNavigation GiasNavigation => new(BrowserTab);
+        private GiasHomePage HomePage => new(BrowserTab);
+        private GiasEstablishmentSearchPage SearchPage => new(BrowserTab);
+        private GiasEstablishmentSearchResultsPage SearchResultsPage => new(BrowserTab);
+        private AzureSignInSimulatorPage AzureSimulatorPage => new(BrowserTab);
+        private LocalSignInSimulatorPage LocalSimulatorPage => new(BrowserTab);
 
         private async Task StartBrowser()
         {
-            if (page != null)
+            if (browserTab != null)
             {
                 return;
             }
@@ -60,7 +65,15 @@ namespace Edubase.AcceptanceTests.GiasFrontEnd
 
             context.SetDefaultTimeout(30_000);
 
-            page = await context.NewPageAsync();
+            browserTab = await context.NewPageAsync();
+        }
+
+        public async Task<GiasHomePage> OpenHomePage()
+        {
+            await StartBrowser();
+            var homePage = HomePage;
+            await homePage.OpenAsync();
+            return homePage;
         }
 
         public async Task SignIn(User user)
@@ -69,54 +82,35 @@ namespace Edubase.AcceptanceTests.GiasFrontEnd
 
             if (settings.UseLocalSignIn)
             {
-                await Page.Context.UnrouteAsync(new System.Text.RegularExpressions.Regex(@"/Account/Login(\?|$)"));
+                await BrowserTab.Context.UnrouteAsync(new System.Text.RegularExpressions.Regex(@"/Account/Login(\?|$)"));
 
-                await new LocalSignInRoute(settings, user).InstallAsync(Page);
+                await new LocalSignInRoute(settings, user).InstallAsync(BrowserTab);
             }
 
-            if (Page.Url == "about:blank")
+            if (BrowserTab.Url == "about:blank")
             {
-                await Page.GotoAsync("/");
+                await OpenHomePage();
             }
 
-            await Page.GetByRole(AriaRole.Link, new() { Name = "Sign in", Exact = true }).ClickAsync();
+            await GiasNavigation.SignInLink.ClickAsync();
 
             if (settings.UseLocalSignIn)
             {
-                await Page.GetByRole(AriaRole.Button, new() { Name = "Sign in", Exact = true }).ClickAsync();
+                await LocalSimulatorPage.SubmitSignInToGias();
             }
             else
             {
-                await Page.GetByRole(AriaRole.Link, new() { Name = "Show details", Exact = true }).ClickAsync();
-                await Page.Locator("#AssertionModel_NameId").FillAsync(user.NameId);
-                await Page.Locator("#AssertionModel_AssertionConsumerServiceUrl")
-                    .FillAsync(new Uri(new Uri(settings.GiasFrontEnd.BaseAddress), "/Saml2/Acs").AbsoluteUri);
-                await Page.Locator("#AssertionModel_Audience").FillAsync("http://edubase.gov");
-                await Page.Locator("#binding_post").CheckAsync();
-
-                while (await Page.Locator(".attribute-row").CountAsync() > 0)
-                {
-                    await Page.Locator(".attribute-row .remove-attribute").First.ClickAsync();
-                }
-
-                foreach (var type in new[] { "http://www.edubase.gov.uk/SAUserId", "urn:oid:2.5.4.45" })
-                {
-                    await Page.GetByRole(AriaRole.Button, new() { Name = "Add attribute", Exact = true }).ClickAsync();
-                    var row = Page.Locator(".attribute-row").Last;
-                    await row.Locator("input.attribute-type").FillAsync(type);
-                    await row.Locator("input.attribute-value").FillAsync(user.AttributeStatementValue);
-                }
-
-                await Page.Locator("#login").ClickAsync();
+                var assertionConsumerServiceUrl = new Uri(new Uri(settings.GiasFrontEnd.BaseAddress), "/Saml2/Acs");
+                await AzureSimulatorPage.SubmitSignInToGias(user, assertionConsumerServiceUrl);
             }
 
-            await Expect(Page.GetByRole(AriaRole.Link, new() { Name = "Sign out", Exact = true }))
+            await Expect(GiasNavigation.SignOutLink)
                 .ToBeVisibleAsync(new() { Timeout = 60_000 });
         }
 
         public async Task SignOut(User user)
         {
-            await Page.GetByRole(AriaRole.Link, new() { Name = "Sign out", Exact = true }).ClickAsync();
+            await GiasNavigation.SignOutLink.ClickAsync();
         }
 
         public async Task<string> TokenizeEstablishmentSearchFilter(EstablishmentSearchFilter filter)
@@ -129,25 +123,24 @@ namespace Edubase.AcceptanceTests.GiasFrontEnd
 
             query.Remove("c");
 
-            await Page.GotoAsync(WebRoutes.SearchEstablishment);
-            await Page.GetByLabel("All establishments", new() { Exact = true }).CheckAsync();
-            await Page.Locator("#all-search-submit").ClickAsync();
+            await SearchPage.OpenAsync();
+            var searchResultsPage = await SearchPage.SearchAllEstablishments();
 
             if (query.ToString() != "SearchType=EstablishmentAll&z=a")
             {
-                await Page.GotoAsync($"/Establishments/Search?{query}");
+                await searchResultsPage.OpenQueryAsync(query.ToString());
             }
 
             await WaitForSearchResults();
 
             if (filter.EducationPhaseIds.Count > 0)
             {
-                await Page.Locator("#option-select-phase-of-education .js-container-head").ClickAsync();
+                await searchResultsPage.EducationPhaseHeading.ClickAsync();
 
                 foreach (var phaseId in filter.EducationPhaseIds.Distinct())
                 {
-                    var checkbox = Page.Locator($"#option-select-phase-of-education input[value='{phaseId}']");
-                    var response = await Page.RunAndWaitForResponseAsync(
+                    var checkbox = searchResultsPage.EducationPhase(phaseId);
+                    var response = await BrowserTab.RunAndWaitForResponseAsync(
                         () => checkbox.CheckAsync(),
                         response => response.Url.Contains("/Search/results-js", StringComparison.OrdinalIgnoreCase));
 
@@ -156,16 +149,16 @@ namespace Edubase.AcceptanceTests.GiasFrontEnd
                         throw new HttpRequestException($"Filtering search results returned HTTP {response.Status}.");
                     }
 
-                    await Expect(Page.Locator("#results-notification")).ToContainTextAsync("Search results loaded.");
+                    await Expect(searchResultsPage.ResultsNotification).ToContainTextAsync("Search results loaded.");
                     await WaitForSearchResults();
                 }
             }
             else
             {
-                var csrfToken = await Page.Locator("meta[name='csrf-token']").GetAttributeAsync("content")
+                var csrfToken = await searchResultsPage.CsrfToken.GetAttributeAsync("content")
                     ?? throw new InvalidOperationException("The search page contains no CSRF token.");
 
-                var response = await Page.Context.APIRequest.PostAsync("/api/tokenize", new()
+                var response = await BrowserTab.Context.APIRequest.PostAsync("/api/tokenize", new()
                 {
                     Data = await content.ReadAsStringAsync(),
                     Headers = new Dictionary<string, string>
@@ -184,7 +177,7 @@ namespace Edubase.AcceptanceTests.GiasFrontEnd
                     var token = (string?) JObject.Parse(await response.TextAsync())["token"]
                         ?? throw new InvalidOperationException("Token not found.");
 
-                    await Page.GotoAsync($"/Establishments/Search?tok={Uri.EscapeDataString(token)}");
+                    await searchResultsPage.OpenFilterAsync(token);
 
                     return token;
                 }
@@ -194,23 +187,23 @@ namespace Edubase.AcceptanceTests.GiasFrontEnd
                 }
             }
 
-            return HttpUtility.ParseQueryString(new Uri(Page.Url).Query)["tok"]
+            return searchResultsPage.CurrentFilterToken
                 ?? throw new InvalidOperationException("The search page contains no filter token.");
         }
 
         public async Task SaveEstablishmentSearchFilter(string token)
         {
-            var currentToken = HttpUtility.ParseQueryString(new Uri(Page.Url).Query)["tok"];
+            var currentToken = SearchResultsPage.CurrentFilterToken;
 
             if (currentToken != token)
             {
-                await Page.GotoAsync($"/Establishments/Search?tok={Uri.EscapeDataString(token)}");
+                await SearchResultsPage.OpenFilterAsync(token);
             }
 
-            await Page.GetByLabel("Custom set (choose filters below)", new() { Exact = true }).CheckAsync();
+            await SearchResultsPage.CustomFilterOption.CheckAsync();
 
-            var response = await Page.RunAndWaitForResponseAsync(
-                () => Page.GetByRole(AriaRole.Button, new() { Name = "Save filter set", Exact = true }).ClickAsync(),
+            var response = await BrowserTab.RunAndWaitForResponseAsync(
+                () => SearchResultsPage.Button("Save filter set").ClickAsync(),
                 response => response.Url.Contains("/api/save-search-token", StringComparison.OrdinalIgnoreCase));
 
             if (!response.Ok)
@@ -218,65 +211,81 @@ namespace Edubase.AcceptanceTests.GiasFrontEnd
                 throw new HttpRequestException($"Saving the filter set returned HTTP {response.Status}.");
             }
 
-            await Expect(Page.Locator(".gias-filter-save--alert:not(.hidden)")).ToHaveTextAsync("Filter set saved");
-            await Expect(TokenField).ToHaveValueAsync(token);
+            await Expect(SearchResultsPage.FilterAlert).ToHaveTextAsync("Filter set saved");
+            await Expect(SearchResultsPage.TokenField).ToHaveValueAsync(token);
         }
 
         public async Task DeleteEstablishmentSearchFilter(string token)
         {
             await StartBrowser();
-            await Page.GotoAsync($"/Establishments/Search?tok={Uri.EscapeDataString(token)}");
-            var response = await Page.RunAndWaitForResponseAsync(
-                () => Page.GetByRole(AriaRole.Button, new() { Name = "Delete my saved filter set", Exact = true }).ClickAsync(),
+            await SearchResultsPage.OpenFilterAsync(token);
+            var response = await BrowserTab.RunAndWaitForResponseAsync(
+                () => SearchResultsPage.Button("Delete my saved filter set").ClickAsync(),
                 response => response.Url.Contains("/api/save-search-token", StringComparison.OrdinalIgnoreCase));
             if (!response.Ok)
             {
                 throw new HttpRequestException($"Deleting the filter set returned HTTP {response.Status}.");
             }
 
-            await Expect(Page.Locator(".gias-filter-save--alert:not(.hidden)")).ToHaveTextAsync("Filter set deleted");
+            await Expect(SearchResultsPage.FilterAlert).ToHaveTextAsync("Filter set deleted");
         }
 
         private async Task WaitForSearchResults()
         {
-            await Expect(Page.Locator("#results-container.pending-results-update")).ToHaveCountAsync(0);
-            await Expect(ResultCount).ToBeVisibleAsync();
+            await Expect(SearchResultsPage.PendingResults).ToHaveCountAsync(0);
+            await Expect(SearchResultsPage.ResultCount).ToBeVisibleAsync();
         }
 
         public async Task<EstablishmentSearchFilterState> GetEstablishmentSearchFilterState()
         {
             await WaitForSearchResults();
-            await Expect(ResultCount).ToBeVisibleAsync();
-            var phaseValues = await Page.Locator("#option-select-phase-of-education input[name='c']:checked")
+            await Expect(SearchResultsPage.ResultCount).ToBeVisibleAsync();
+            var phaseValues = await SearchResultsPage.SelectedEducationPhases
                 .EvaluateAllAsync<string[]>("inputs => inputs.map(input => input.value)");
 
             return new EstablishmentSearchFilterState
             {
-                SavedToken = await TokenField.InputValueAsync(),
-                IsSavedFilterSelected = await SavedFilterOption.IsCheckedAsync(),
-                IsSavedFilterAvailable = await SavedFilterOption.IsEnabledAsync(),
+                SavedToken = await SearchResultsPage.TokenField.InputValueAsync(),
+                IsSavedFilterSelected = await SearchResultsPage.SavedFilterOption.IsCheckedAsync(),
+                IsSavedFilterAvailable = await SearchResultsPage.SavedFilterOption.IsEnabledAsync(),
                 EducationPhaseIds = phaseValues.Select(value => int.Parse(value, CultureInfo.InvariantCulture)).ToArray(),
-                ResultCount = await ResultCount.InnerTextAsync()
+                ResultCount = await SearchResultsPage.ResultCount.InnerTextAsync()
             };
         }
 
         public async Task<EstablishmentSearchResults> GetEstablishmentSearchResults(string token)
         {
             await StartBrowser();
-            await Page.GotoAsync($"/Establishments/Search?tok={Uri.EscapeDataString(token)}");
-            return await ReadSearchResults(token);
+
+            if (await SearchResultsPage.TokenField.CountAsync() > 0 && await SearchResultsPage.TokenField.InputValueAsync() == token)
+            {
+                await SearchResultsPage.SavedFilterOption.CheckAsync();
+                await Expect(SearchResultsPage.SavedFilterOption).ToBeCheckedAsync();
+            }
+            else
+            {
+                await SearchResultsPage.OpenFilterAsync(token);
+            }
+
+            return await ReadSearchResults();
         }
 
         public async Task<EstablishmentSearchResults> GetEstablishmentSearchResults(EstablishmentSearchFilter filter)
         {
-            var token = await TokenizeEstablishmentSearchFilter(filter);
-            return await ReadSearchResults(token);
+            await TokenizeEstablishmentSearchFilter(filter);
+            return await ReadSearchResults();
         }
 
-        private async Task<EstablishmentSearchResults> ReadSearchResults(string token)
+        private async Task<EstablishmentSearchResults> ReadSearchResults()
         {
-            var results = await GetAsync<List<EstablishmentSearchResult>>(
-                $"/Establishments/Search/results-json?tok={Uri.EscapeDataString(token)}");
+            await WaitForSearchResults();
+
+            var urns = await SearchResultsPage.EstablishmentUrns.AllTextContentsAsync();
+            var results = urns.Select(urn => new EstablishmentSearchResult
+            {
+                Urn = int.Parse(urn.Trim(), CultureInfo.InvariantCulture)
+            }).ToArray();
+
             return new EstablishmentSearchResults { Establishments = results };
         }
 
@@ -284,7 +293,7 @@ namespace Edubase.AcceptanceTests.GiasFrontEnd
         {
             await StartBrowser();
 
-            var response = await Page.Context.APIRequest.GetAsync(url);
+            var response = await BrowserTab.Context.APIRequest.GetAsync(url);
 
             try
             {
@@ -306,7 +315,7 @@ namespace Edubase.AcceptanceTests.GiasFrontEnd
         {
             await StartBrowser();
 
-            var response = await Page.GotoAsync(url)
+            var response = await BrowserTab.GotoAsync(url)
                 ?? throw new InvalidOperationException($"No response returned by '{url}'.");
 
             if (!response.Ok)
@@ -314,21 +323,21 @@ namespace Edubase.AcceptanceTests.GiasFrontEnd
                 throw new HttpRequestException($"GET '{url}' returned HTTP {response.Status}.");
             }
 
-            return await new HtmlParser().ParseDocumentAsync(await Page.ContentAsync());
+            return await new HtmlParser().ParseDocumentAsync(await BrowserTab.ContentAsync());
         }
 
         public async Task<IHtmlDocument> PostFormAsync(string url, IEnumerable<KeyValuePair<string, string>> formData)
         {
             await StartBrowser();
 
-            var form = Page.Context.APIRequest.CreateFormData();
+            var form = BrowserTab.Context.APIRequest.CreateFormData();
 
             foreach (var field in formData)
             {
                 form.Append(field.Key, field.Value);
             }
 
-            var response = await Page.Context.APIRequest.PostAsync(url, new() { Form = form });
+            var response = await BrowserTab.Context.APIRequest.PostAsync(url, new() { Form = form });
 
             try
             {
@@ -361,7 +370,7 @@ namespace Edubase.AcceptanceTests.GiasFrontEnd
                 playwright?.Dispose();
                 browser = null;
                 playwright = null;
-                page = null;
+                browserTab = null;
             }
         }
     }

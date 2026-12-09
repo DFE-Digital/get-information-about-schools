@@ -134,8 +134,11 @@ namespace Edubase.AcceptanceTests.DependencyInjection
 
             services.AddScoped<IGiasFrontEnd>(sp =>
             {
-                if (sp.GetRequiredService<FeatureContext>().FeatureInfo.Title == "Tokens")
+                var feature = sp.GetRequiredService<FeatureContext>().FeatureInfo.Title;
+                if (feature == "Tokens" || feature == "User Preferences")
+                {
                     return new GiasFrontEndViaTheBrowser(settings);
+                }
 
                 var httpClient = sp.GetRequiredService<HttpClient>();
                 var signInAuthority = sp.GetRequiredService<ISignInAuthority>();

@@ -54,7 +54,7 @@ namespace Edubase.AcceptanceTests.Users
         public async Task RemoveUser(User user)
         {
             var userId = decimal.Parse(
-                user.AttributeStatementValue,
+                user.SaUserId,
                 CultureInfo.InvariantCulture);
 
             if (!usersInUse.TryRemove(userId, out _))
@@ -67,8 +67,8 @@ namespace Edubase.AcceptanceTests.Users
         {
             return new User
             {
-                NameId = systemUser.username,
-                AttributeStatementValue = systemUser.saUserId.ToString(),
+                UserName = systemUser.username,
+                SaUserId = systemUser.saUserId.ToString(),
                 Comment = comment
             };
         }
