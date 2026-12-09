@@ -156,13 +156,13 @@ snapshot, including the saved token, selected education phases and displayed res
 The browser implementation waits for filter refreshes and successful persistence before
 continuing. The scenario dependency scope closes the browser, including on failure.
 
-The LocalAuthorities feature also reuses `GiasFrontEndViaTheBrowser`. Its unchanged
-single scenario executes every step for separate BO and IEBT sessions, checking the
+The LocalAuthorities feature also reuses `GiasFrontEndViaTheBrowser`. Its Scenario Outline
+has explicit BO and IEBT example rows, producing two independently reported tests that check the
 Tools link, Administration heading, independent schools' next significant action dates
 page, and its Continue, View predefined sets and Cancel controls. The existing SQL user
-provider reserves an enabled, web-service-enabled user for each session: BO by the
+provider reserves an enabled, web-service-enabled user for each scenario: BO by the
 `ROLE_BACKOFFICE` role, and IEBT by the `IEBT` group code (not the shared `ROLE_PRISM` role).
-The bindings close both browsers and release both users after the scenario, including on failure.
+Each scenario owns one browser session and closes it and releases its user afterwards, including on failure.
 The optional hard-coded user provider has no IEBT identity configured.
 
 To run Tokens or LocalAuthorities, install Chromium once after building the acceptance-test project:
