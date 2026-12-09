@@ -156,7 +156,16 @@ snapshot, including the saved token, selected education phases and displayed res
 The browser implementation waits for filter refreshes and successful persistence before
 continuing. The scenario dependency scope closes the browser, including on failure.
 
-To run Tokens, install Chromium once after building the acceptance-test project:
+The LocalAuthorities feature also reuses `GiasFrontEndViaTheBrowser`. Its unchanged
+single scenario executes every step for separate BO and IEBT sessions, checking the
+Tools link, Administration heading, independent schools' next significant action dates
+page, and its Continue, View predefined sets and Cancel controls. The existing SQL user
+provider reserves an enabled, web-service-enabled user for each session: BO by the
+`ROLE_BACKOFFICE` role, and IEBT by the `IEBT` group code (not the shared `ROLE_PRISM` role).
+The bindings close both browsers and release both users after the scenario, including on failure.
+The optional hard-coded user provider has no IEBT identity configured.
+
+To run Tokens or LocalAuthorities, install Chromium once after building the acceptance-test project:
 
 ```powershell
 & .\Web\Edubase.AcceptanceTests\bin\Debug\net10.0\playwright.ps1 install chromium
@@ -202,7 +211,7 @@ configured test identity and establishment data are available.
 The runner does not start or seed the application.
 
 From a separate Visual Studio instance open Test Explorer and execute the Acceptance Tests
-as required in the usual way. Tokens launches headless Chromium; the other features issue
+as required in the usual way. Tokens and LocalAuthorities launch headless Chromium; the other features issue
 HTTP requests to the running Web app.
 
 The main scenario compares exact data, including the trailing `1` in the establishment

@@ -8,7 +8,7 @@ namespace Edubase.AcceptanceTests.Users
     {
         private readonly AcceptanceTestsDbContext dbContext;
         private readonly IAcceptanceTestLogger logger;
-        private static readonly ConcurrentDictionary<decimal, byte> backOfficeUsersInUse = new();
+        private static readonly ConcurrentDictionary<decimal, byte> usersInUse = new();
 
         internal UsersInSqlServer(AcceptanceTestsDbContext dbContext, IAcceptanceTestLogger logger)
         {
@@ -16,26 +16,39 @@ namespace Edubase.AcceptanceTests.Users
             this.logger = logger;
         }
 
-        public async Task<User> GetBackOfficeUser()
+        public Task<User> GetBackOfficeUser()
         {
             var backOfficeUsers =
                 from user in dbContext.SystemUsers
                 join userGroup in dbContext.UserGroups on user.UserGroupCode equals userGroup.code
-                where userGroup.role == "ROLE_BACKOFFICE" &&
-                      user.enabled == 1 && user.wsEnabled == 1
+                where userGroup.role == "ROLE_BACKOFFICE"
                 select user;
 
-            foreach (var systemUser in backOfficeUsers)
-            {
-                if (backOfficeUsersInUse.TryAdd(systemUser.saUserId, 0))
-                {
-                    logger.LogInformation($"Reserved back-office user {systemUser.saUserId} for testing purposes.");
+            return GetAvailableUser(backOfficeUsers, "back-office", "GIAS Backoffice - TESTER ONLY");
+        }
 
-                    return await CreateUserFromSystemUser(systemUser, "GIAS Backoffice - TESTER ONLY");
+        public Task<User> GetIndependentSchoolsUser()
+        {
+            var independentSchoolsUsers = dbContext.SystemUsers.Where(user => user.UserGroupCode == "IEBT");
+
+            return GetAvailableUser(independentSchoolsUsers, "IEBT", "GIAS Independent Schools - TESTER ONLY");
+        }
+
+        private async Task<User> GetAvailableUser(IQueryable<DboSystemUser> candidates, string description, string comment)
+        {
+            var availableUsers = candidates.Where(user => user.enabled == 1 && user.wsEnabled == 1);
+
+            foreach (var systemUser in availableUsers)
+            {
+                if (usersInUse.TryAdd(systemUser.saUserId, 0))
+                {
+                    logger.LogInformation($"Reserved {description} user {systemUser.saUserId} for testing purposes.");
+
+                    return await CreateUserFromSystemUser(systemUser, comment);
                 }
             }
 
-            throw new UserNotFoundException("Could not find an unused backoffice user in the database for testing purposes");
+            throw new UserNotFoundException($"Could not find an unused {description} user in the database for testing purposes");
         }
 
         public async Task RemoveUser(User user)
@@ -44,9 +57,9 @@ namespace Edubase.AcceptanceTests.Users
                 user.AttributeStatementValue,
                 CultureInfo.InvariantCulture);
 
-            if (!backOfficeUsersInUse.TryRemove(userId, out _))
+            if (!usersInUse.TryRemove(userId, out _))
             {
-                throw new InvalidOperationException($"Back-office user {userId} was not reserved.");
+                throw new InvalidOperationException($"User {userId} was not reserved.");
             }
         }
 

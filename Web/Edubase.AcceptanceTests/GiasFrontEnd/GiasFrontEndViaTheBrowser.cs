@@ -25,7 +25,7 @@ namespace Edubase.AcceptanceTests.GiasFrontEnd
             this.settings = settings;
         }
 
-        private IPage Page => page ?? throw new InvalidOperationException("The browser has not been started.");
+        public IPage Page => page ?? throw new InvalidOperationException("The browser has not been started.");
         private ILocator SavedFilterOption => Page.GetByLabel("My saved filter set", new() { Exact = true });
         private ILocator TokenField => Page.Locator("#SavedFilterToken");
         private ILocator ResultCount => Page.Locator("#results-container #list-count").First;
