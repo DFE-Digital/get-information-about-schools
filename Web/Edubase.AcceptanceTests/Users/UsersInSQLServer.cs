@@ -27,11 +27,19 @@ namespace Edubase.AcceptanceTests.Users
             return await GetAvailableUser(backOfficeUsers, "back-office", "GIAS Backoffice - TESTER ONLY");
         }
 
-        public async Task<User> GetIndependentSchoolsUser()
+        public async Task<User> GetIEBTUser()
         {
             var independentSchoolsUsers = dbContext.SystemUsers.Where(user => user.UserGroupCode == "IEBT");
 
             return await GetAvailableUser(independentSchoolsUsers, "IEBT", "GIAS Independent Schools - TESTER ONLY");
+        }
+
+        public async Task<User> GetAcademiesOperationsAndStrategyUser()
+        {
+            // Match the Academies Operations and Strategy account configured in the sign-in simulator.
+            var academiesUsers = dbContext.SystemUsers.Where(user => user.UserGroupCode == "AP" && user.saUserId == 3601313);
+
+            return await GetAvailableUser(academiesUsers, "Academies Operations and Strategy", "GIAS Prism - Academies Operations and Strategy - TESTER ONLY");
         }
 
         private async Task<User> GetAvailableUser(IQueryable<DboSystemUser> candidates, string description, string comment)

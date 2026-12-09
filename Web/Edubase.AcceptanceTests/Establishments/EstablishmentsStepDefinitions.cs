@@ -39,12 +39,45 @@ namespace Edubase.AcceptanceTests.Establishments
             await frontEnd.SignIn(user);
         }
 
-        [When("the user requests the Establishment named {string}")]
-        public async Task WhenTheUserRequestsTheEstablishmentNamed(string name)
+        [Given("an IEBT user is signed in")]
+        public async Task GivenTheUserIsAnIEBTUser()
+        {
+            user = await users.GetIEBTUser();
+
+            await frontEnd.SignIn(user);
+        }
+
+        [Given("an Academies Operations and Strategy user is signed in")]
+        public async Task GivenTheUserIsAnAcademiesOperationsAndStrategyUser()
+        {
+            user = await users.GetAcademiesOperationsAndStrategyUser();
+
+            await frontEnd.SignIn(user);
+        }
+
+        [When("the user searches for the Establishment named {string}")]
+        public async Task WhenTheUserSearchesForTheEstablishmentNamed(string name)
+        {
+            await SearchForEstablishmentNamed(name, openOnly: false);
+        }
+
+        [When("the user searches for the open Establishment named {string}")]
+        public async Task WhenTheUserSearchesForTheOpenEstablishmentNamed(string name)
+        {
+            await SearchForEstablishmentNamed(name, openOnly: true);
+        }
+
+        [When("the user immediately searches for the open Establishment named {string}")]
+        public async Task WhenTheUserImmediatelySearchesForTheOpenEstablishmentNamed(string name)
+        {
+            await SearchForEstablishmentNamed(name, openOnly: true, waitForSuggestions: false);
+        }
+
+        private async Task SearchForEstablishmentNamed(string name, bool openOnly, bool waitForSuggestions = true)
         {
             var searchPage = await frontEnd.OpenEstablishmentSearchPage();
 
-            currentGiasPage = await searchPage.SearchByName(name);
+            currentGiasPage = await searchPage.SearchByName(name, openOnly, waitForSuggestions);
 
             if (currentGiasPage is GiasEstablishmentSearchResultsPage resultsPage
                 && !await resultsPage.NoResultsMessage.IsVisibleAsync())

@@ -29,9 +29,14 @@ namespace Edubase.AcceptanceTests.Users
             };
         }
 
-        public async Task<User> GetIndependentSchoolsUser()
+        public async Task<User> GetIEBTUser()
         {
             throw new UserNotFoundException("No hard-coded IEBT user is configured. Use the SQL Server user provider for IEBT scenarios.");
+        }
+
+        public async Task<User> GetAcademiesOperationsAndStrategyUser()
+        {
+            throw new UserNotFoundException("No hard-coded Academies Operations and Strategy user is configured. Use the SQL Server user provider for these scenarios.");
         }
 
         public async Task RemoveUser(User user)

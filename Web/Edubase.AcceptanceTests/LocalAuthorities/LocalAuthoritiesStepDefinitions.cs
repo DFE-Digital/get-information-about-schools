@@ -30,7 +30,7 @@ namespace Edubase.AcceptanceTests.LocalAuthorities
             user = role switch
             {
                 "BO" => await users.GetBackOfficeUser(),
-                "IEBT" => await users.GetIndependentSchoolsUser(),
+                "IEBT" => await users.GetIEBTUser(),
                 _ => throw new ArgumentException($"Unknown GIAS user role '{role}'.", nameof(role))
             };
 
