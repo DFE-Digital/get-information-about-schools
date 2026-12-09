@@ -54,13 +54,11 @@ It describes behaviour in Gherkin, using the domain language of Users and Establ
 The main example is:
 
 ```gherkin
-Scenario: Get an Establishment by URN for a back office user
+Scenario: Get an Establishment by name for a back office user
     Given a back office user is signed in
-    And an Establishment with URN "141491" exists
-    When the user requests the Establishment with URN "141491"
-    Then the Establishment URN is "141491"
-    And the Establishment Name is "Landau Forte Academy Tamworth Sixth Form1"
-    And the Establishment Type is "Academy 16 to 19 sponsor led"
+    When the user requests the Establishment named "The Starship Children's Centre"
+    Then the Establishment Name is "The Starship Children's Centre"
+    And the Establishment Type is "Children's centre"
 ```
 
 These tests make acceptance criteria executable against a running GIAS application.
@@ -85,33 +83,32 @@ Edit the feature and bindings, rather than the generated file.
 For the main scenario, the bindings perform these operations:
 
 1. Ask `IUsers` for a back office user and call `IGiasFrontEnd.SignIn(user)`.
-2. Declare the establishment precondition. Currently, this step neither creates the establishment nor checks that it exists; the environment must already contain it.
-3. Call `IEstablishments.GetEstablishment(urn)` and retain the returned establishment for the assertions.
-4. Use xUnit assertions to compare its URN, name and type with the feature's expected values.
+2. Call `IEstablishments.FindEstablishment(name)` to search by name through the browser and read the displayed establishment details.
+3. Use xUnit assertions to compare its name and type with the feature's expected values.
+
+The environment must already contain The Starship Children's Centre. The tests neither
+create nor modify establishment data.
 
 The bindings depend on interfaces supplied through constructor injection. They coordinate
 the scenario and assert outcomes; the classes below them handle how those operations reach
 GIAS.
 
-## Domain operations and response mapping
+## Domain operations and browser navigation
 
 [IEstablishments](Establishments/IEstablishments.cs) exposes the domain operation
-`GetEstablishment(int urn)`.
-Its current implementation, [EstablishmentsFromGiasFrontEnd](Establishments/EstablishmentsFromGiasFrontEnd.cs), calls:
+`FindEstablishment(string name)`.
+Its implementation is [GiasFrontEndViaTheBrowser](GiasFrontEnd/GiasFrontEndViaTheBrowser.cs),
+the same scenario-scoped instance used for `IGiasFrontEnd.SignIn`.
+It opens the establishment search form, chooses name search, includes closed establishments,
+fills the name and submits the form. GIAS may navigate directly to the details page for a
+single result; otherwise it follows the exact-name result link. Named page objects make
+both navigation paths explicit.
 
-```text
-GET /api/establishment/{urn}
-```
-
-It uses `IGiasFrontEnd.GetAsync<GetEstablishmentResponse>()` to obtain the JSON response,
-then maps `returnValue.name`, `returnValue.typeName` and `returnValue.urn` into the small
-[Establishment](Establishments/Establishment.cs) model used by the steps. The URN is
-converted from a string to an integer.
-
-This keeps the endpoint and JSON representation out of the scenario bindings. Future
-scenarios can reuse domain operations, while changes to the application's response
-shape can be handled in the adapter and [response model](GiasFrontEnd/GetEstablishmentResponse.cs).
-The response's `status` field is currently not asserted.
+[GiasEstablishmentDetailsPage](GiasFrontEnd/Pages/GiasEstablishmentDetailsPage.cs) reads
+the displayed `#establishment-name` and `#establishment-type` into the small
+[Establishment](Establishments/Establishment.cs) model. No JSON endpoint or identifier
+is used to retrieve the establishment. Only GIAS's explicit no-results message returns
+an absent establishment; navigation, network and parsing errors fail the scenario.
 
 ## The GIAS session and sign-in
 
@@ -146,6 +143,7 @@ or navigate. Navigation occurs in methods such as `OpenHomePage`, `OpenToolsPage
 | `GiasHomePage` | GIAS home page (`/`) |
 | `GiasEstablishmentSearchPage` | GIAS establishment search form (`/Search?SelectedTab=Establishments`) |
 | `GiasEstablishmentSearchResultsPage` | GIAS results and saved-filter controls (`/Establishments/Search`) |
+| `GiasEstablishmentDetailsPage` | GIAS establishment details page (`/Establishments/Establishment/Details/...`) |
 | `GiasToolsPage` | GIAS Tools page (`/Tools`) |
 | `GiasIndependentSchoolsActionDatesPage` | GIAS independent schools' action dates page (`/independent-schools`) |
 | `AzureSignInSimulatorPage` | External DfE Sign-in Simulator form |
@@ -175,6 +173,7 @@ The visible navigation flows are:
 
 - Sign-in: GIAS page → Azure or local simulator → GIAS (via the `/Saml2/Acs` SAML endpoint).
 - Filtering: establishment search form → establishment results, then in-page AJAX updates.
+- Establishments: establishment search form → details for a single result, or search results → details via the exact-name link.
 - LocalAuthorities: home → Tools → independent schools' action dates. Each link-following
   step replaces `CurrentGiasPage` with the destination page object.
 
@@ -193,10 +192,10 @@ deserialising JSON with Newtonsoft.Json or parsing HTML.
 response into an AngleSharp HTML document, retaining its address, status and headers.
 The sign-in code uses selectors against these documents to extract form values and tokens.
 
-Most scenarios use HTTP against a separately running application. The Tokens feature
-uses [GiasFrontEndViaTheBrowser](GiasFrontEnd/GiasFrontEndViaTheBrowser.cs), which owns
-Playwright, its browser session, browser-based sign-in and the saved-filter interactions.
-Its bindings receive `IGiasFrontEnd` and assert a transport-independent filter-state
+The browser scenarios use [GiasFrontEndViaTheBrowser](GiasFrontEnd/GiasFrontEndViaTheBrowser.cs),
+which owns Playwright, its browser session, browser-based sign-in, establishment retrieval
+and the saved-filter interactions against a separately running application.
+The Tokens bindings receive `IGiasFrontEnd` and assert a transport-independent filter-state
 snapshot, including the saved token, selected education phases and displayed result count.
 The browser implementation waits for filter refreshes and successful persistence before
 continuing. The scenario dependency scope closes the browser, including on failure.
@@ -217,7 +216,7 @@ URNs and selected criteria. Save and delete still verify the persisted token in 
 storage implementation. Each scenario releases its test user and disposes its browser session.
 The migration scenario remains a storage-to-storage check and does not launch a browser.
 
-To run Tokens, LocalAuthorities or User Preferences, install Chromium once after building the acceptance-test project:
+To run Establishments, Tokens, LocalAuthorities or User Preferences, install Chromium once after building the acceptance-test project:
 
 ```powershell
 & .\Web\Edubase.AcceptanceTests\bin\Debug\net10.0\playwright.ps1 install chromium
@@ -232,8 +231,8 @@ for each scenario:
 | Interface | Current implementation |
 | --- | --- |
 | `IUsers` | `UsersFromHardCodedValues` |
-| `IEstablishments` | `EstablishmentsFromGiasFrontEnd` |
-| `IGiasFrontEnd` | `GiasFrontEndViaTheBrowser` for Tokens and User Preferences; `GiasFrontEndViaHttp` for other features (LocalAuthorities owns its browser adapter directly) |
+| `IEstablishments` | `GiasFrontEndViaTheBrowser` |
+| `IGiasFrontEnd` | `GiasFrontEndViaTheBrowser` for Establishments, Tokens and User Preferences; `GiasFrontEndViaHttp` for other features (LocalAuthorities owns its browser adapter directly) |
 | `ISignInAuthority` | `SigninSimulatorOnLocalMachine` or `SigninSimulatorInAzure`, selected by `UseLocalSignIn` |
 | `IApi` for simulator requests | `HttpApi` using the named `AzureSignInSimulator` client |
 
@@ -243,14 +242,12 @@ Automatic redirects are disabled so the sign-in implementation can explicitly pr
 redirect. Simulator requests use a separate named client, also with automatic redirects
 disabled.
 
-The unsigned-in scenario relies on this fresh GIAS session: its `Given a user is not signed in`
-binding is empty. Its request step catches any exception and records a generic retrieval error.
-Consequently, `Then an error occurs` currently proves only that retrieval failed, not that GIAS
-returned a particular authentication status or message. Network, parsing and other failures can
-also satisfy that assertion.
-
-The third scenario requests URN `0` and checks that the recorded error contains
-`Not Found`. Its non-existence precondition is also an empty binding.
+The Establishments feature uses a fresh browser context for each scenario. Its unsigned-in
+scenario does not sign in and checks the public details page's name and type, rather than
+expecting the authenticated API's error. The third scenario searches for a deliberately
+nonexistent name and checks that the browser reports no results. Signed-in scenarios
+release their reserved user afterwards, including on failure; dependency disposal closes
+the browser.
 
 ## Running the examples
 
@@ -263,11 +260,11 @@ configured test identity and establishment data are available.
 The runner does not start or seed the application.
 
 From a separate Visual Studio instance open Test Explorer and execute the Acceptance Tests
-as required in the usual way. Tokens, LocalAuthorities and User Preferences UI scenarios launch headless Chromium; the other features issue
-HTTP requests to the running Web app.
+as required in the usual way. Establishments, Tokens, LocalAuthorities and User Preferences
+UI scenarios launch headless Chromium against the running Web app.
 
-The main scenario compares exact data, including the trailing `1` in the establishment
-name shown above. Changes to that environment's data can therefore cause failures
+The main scenario compares the exact establishment name and type shown above.
+Changes to that environment's data can therefore cause failures
 independently of application changes. To target another environment, update the shared
 configuration and ensure the user, data and simulator configuration agree.
 

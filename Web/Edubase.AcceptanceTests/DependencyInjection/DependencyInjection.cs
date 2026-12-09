@@ -58,7 +58,7 @@ namespace Edubase.AcceptanceTests.DependencyInjection
 
         private static void AddEstablishmentsFromGiasFrontEnd(this ServiceCollection services)
         {
-            services.AddScoped<IEstablishments, EstablishmentsFromGiasFrontEnd>();
+            services.AddScoped<IEstablishments>(sp => sp.GetRequiredService<GiasFrontEndViaTheBrowser>());
             services.AddScoped<IEstablishmentSearchResultsScreen, EstablishmentSearchResultsScreenFromGiasFrontEnd>();
         }
 
@@ -81,6 +81,8 @@ namespace Edubase.AcceptanceTests.DependencyInjection
 
         private static void AddGiasFrontEnd(this ServiceCollection services, Settings settings)
         {
+            services.AddScoped<GiasFrontEndViaTheBrowser>();
+
             // Factory-pooled handlers share cookies across scenario scopes.
             // Give each scenario its own handler and authenticated session.
             services.AddScoped<HttpClientHandler>(_ =>
@@ -135,9 +137,9 @@ namespace Edubase.AcceptanceTests.DependencyInjection
             services.AddScoped<IGiasFrontEnd>(sp =>
             {
                 var feature = sp.GetRequiredService<FeatureContext>().FeatureInfo.Title;
-                if (feature == "Tokens" || feature == "User Preferences")
+                if (feature == "Tokens" || feature == "User Preferences" || feature == "Establishments")
                 {
-                    return new GiasFrontEndViaTheBrowser(settings);
+                    return sp.GetRequiredService<GiasFrontEndViaTheBrowser>();
                 }
 
                 var httpClient = sp.GetRequiredService<HttpClient>();

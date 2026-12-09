@@ -15,7 +15,7 @@ using static Microsoft.Playwright.Assertions;
 
 namespace Edubase.AcceptanceTests.GiasFrontEnd
 {
-    internal sealed class GiasFrontEndViaTheBrowser : IGiasFrontEnd, IDisposable, IAsyncDisposable
+    internal sealed class GiasFrontEndViaTheBrowser : IGiasFrontEnd, IEstablishments, IDisposable, IAsyncDisposable
     {
         private readonly Settings settings;
         private IPlaywright? playwright;
@@ -111,6 +111,35 @@ namespace Edubase.AcceptanceTests.GiasFrontEnd
         public async Task SignOut(User user)
         {
             await GiasNavigation.SignOutLink.ClickAsync();
+        }
+
+        public async Task<Establishment?> FindEstablishment(string name)
+        {
+            await StartBrowser();
+            await SearchPage.OpenAsync();
+            var destination = await SearchPage.SearchByName(name);
+
+            if (destination is GiasEstablishmentSearchPage)
+            {
+                return null;
+            }
+
+            if (destination is GiasEstablishmentSearchResultsPage resultsPage)
+            {
+                if (await resultsPage.NoResultsMessage.IsVisibleAsync())
+                {
+                    return null;
+                }
+
+                destination = await resultsPage.OpenEstablishment(name);
+            }
+
+            if (destination is not GiasEstablishmentDetailsPage detailsPage)
+            {
+                throw new InvalidOperationException($"Unexpected establishment search destination '{destination.GetType().Name}'.");
+            }
+
+            return await detailsPage.ReadEstablishment();
         }
 
         public async Task<string> TokenizeEstablishmentSearchFilter(EstablishmentSearchFilter filter)

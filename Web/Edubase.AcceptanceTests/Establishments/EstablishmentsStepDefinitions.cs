@@ -6,103 +6,71 @@ namespace Edubase.AcceptanceTests.Establishments
 {
 
     [Binding]
-    public partial class EstablishmentsStepDefinitions
+    [Scope(Feature = "Establishments")]
+    public sealed class EstablishmentsStepDefinitions
     {
         private readonly IUsers users;
         private readonly IGiasFrontEnd giasFrontEnd;
         private readonly IEstablishments establishments;
-        private readonly IAcceptanceTestLogger logger;
-        private readonly List<string> errorMessages = new();
-        private Establishment establishment = new();
-        private string errorMessage = string.Empty;
+        private Establishment? establishment;
+        private User? user;
 
         public EstablishmentsStepDefinitions(
             IUsers users,
             IGiasFrontEnd giasFrontEnd,
-            IEstablishments establishments,
-            IAcceptanceTestLogger logger)
+            IEstablishments establishments)
         {
             this.users = users;
             this.giasFrontEnd = giasFrontEnd;
             this.establishments = establishments;
-            this.logger = logger;
         }
 
         [Given("a user is not signed in")]
         public void GivenAUserIsNotSignedIn()
         {
+            // Each scenario receives a new, unauthenticated browser session.
         }
 
         [Given("a back office user is signed in")]
         public async Task GivenTheUserIsABackOfficeUser()
         {
-            var user = await users.GetBackOfficeUser();
+            user = await users.GetBackOfficeUser();
 
             await giasFrontEnd.SignIn(user);
         }
 
-        [Given("an Establishment with URN {string} exists")]
-        public void GivenEstablishmentWithURNExists(int p0)
+        [When("the user requests the Establishment named {string}")]
+        public async Task WhenTheUserRequestsTheEstablishmentNamed(string name)
         {
-        }
-
-        [Given("an Establishment with URN {string} does not exist")]
-        public void GivenAnEstablishmentWithURNDoesNotExist(string p0)
-        {
-        }
-
-        [When("the user requests the Establishment with URN {string}")]
-        public async Task WhenEstablishmentWithURNIsRequested(int p0)
-        {
-            try
-            {
-                establishment = await establishments.GetEstablishment(p0);
-            }
-            catch (Exception e)
-            {
-                errorMessage = $"An error occurred. Failed to retrieve establishment with URN {p0}. {e.Message}";
-
-                errorMessages.Add(errorMessage);
-                errorMessages.Add(e.ToString());
-            }
-        }
-
-        [Then("the Establishment URN is {string}")]
-        public void ThenTheEstablishmentURNIs(int p0)
-        {
-            Assert.Equal(p0, establishment.Urn);
+            establishment = await establishments.FindEstablishment(name);
         }
 
         [Then("the Establishment Name is {string}")]
-        public void ThenTheEstablishmentNameIsNotEmpty(string p0)
+        public void ThenTheEstablishmentNameIs(string name)
         {
-            Assert.Equal(p0, establishment.Name);
+            Assert.NotNull(establishment);
+            Assert.Equal(name, establishment.Name);
         }
 
         [Then("the Establishment Type is {string}")]
-        public void ThenTheEstablishmentTypeIsNotEmpty(string p0)
+        public void ThenTheEstablishmentTypeIs(string type)
         {
-            Assert.Equal(p0, establishment.TypeName);
-        }
-
-        [Then("an error occurs")]
-        public void ThenAnErrorOccurs()
-        {
-            Assert.Contains("An error occurred.", errorMessage);
+            Assert.NotNull(establishment);
+            Assert.Equal(type, establishment.TypeName);
         }
 
         [Then("the Establishment is not found")]
         public void ThenTheEstablishmentIsNotFound()
         {
-            Assert.Contains("Not Found", errorMessage);
+            Assert.Null(establishment);
         }
 
         [AfterScenario]
-        public void AfterScenario()
+        public async Task ReleaseUser()
         {
-            foreach (var loggedErrorMessage in errorMessages)
+            if (user != null)
             {
-                logger.LogError(loggedErrorMessage);
+                await users.RemoveUser(user);
             }
         }
     }

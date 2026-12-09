@@ -1,21 +1,18 @@
 Feature: Establishments
 
-Scenario: Get an Establishment by URN for a back office user
+Scenario: Get an Establishment by name for a back office user
     Given a back office user is signed in
-    And an Establishment with URN "20001" exists
-    When the user requests the Establishment with URN "20001"
-    Then the Establishment URN is "20001"
-    And the Establishment Name is "The Starship Children's Centre"
+    When the user requests the Establishment named "The Starship Children's Centre"
+    Then the Establishment Name is "The Starship Children's Centre"
     And the Establishment Type is "Children's centre"
 
-Scenario: Get an Establishment by URN without signing in
+Scenario: Get an Establishment by name without signing in
     Given a user is not signed in
-    And an Establishment with URN "20001" exists
-    When the user requests the Establishment with URN "20001"
-    Then an error occurs
+    When the user requests the Establishment named "The Starship Children's Centre"
+    Then the Establishment Name is "The Starship Children's Centre"
+    And the Establishment Type is "Children's centre"
 
-Scenario: Get an Establishment by URN that does not exist
+Scenario: Search for an Establishment name that does not exist
     Given a back office user is signed in
-    And an Establishment with URN "0" does not exist
-    When the user requests the Establishment with URN "0"
+    When the user requests the Establishment named "Nonexistent GIAS acceptance test establishment"
     Then the Establishment is not found

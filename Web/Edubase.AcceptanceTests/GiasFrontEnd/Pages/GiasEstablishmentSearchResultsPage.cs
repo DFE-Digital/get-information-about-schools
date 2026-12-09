@@ -20,7 +20,15 @@ namespace Edubase.AcceptanceTests.GiasFrontEnd.Pages
         public ILocator CsrfToken => browserTab.Locator("meta[name='csrf-token']");
         public ILocator FilterAlert => browserTab.Locator(".gias-filter-save--alert:not(.hidden)");
         public ILocator EstablishmentUrns => browserTab.Locator("#results-container .result-urn-value");
+        public ILocator ResultsContainer => browserTab.Locator("#results-container");
+        public ILocator NoResultsMessage => ResultsContainer.GetByText("There are no results for your search.", new() { Exact = false });
         public string? CurrentFilterToken => HttpUtility.ParseQueryString(new Uri(browserTab.Url).Query)["tok"];
+
+        public async Task<GiasEstablishmentDetailsPage> OpenEstablishment(string name)
+        {
+            await ResultsContainer.GetByRole(AriaRole.Link, new() { Name = name, Exact = true }).ClickAsync();
+            return new GiasEstablishmentDetailsPage(browserTab);
+        }
 
         public ILocator EducationPhase(int phaseId) => browserTab.Locator($"#option-select-phase-of-education input[value='{phaseId}']");
 
