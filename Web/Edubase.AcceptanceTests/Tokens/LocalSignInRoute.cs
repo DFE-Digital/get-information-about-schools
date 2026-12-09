@@ -29,8 +29,10 @@ namespace Edubase.AcceptanceTests.Tokens
         }
 
         /// <summary>Starts intercepting login requests for every page in the browser context.</summary>
-        internal Task InstallAsync(IPage page) =>
-            page.Context.RouteAsync(new Regex(@"/Account/Login(\?|$)"), HandleLoginRequestAsync);
+        internal async Task InstallAsync(IPage page)
+        {
+            await page.Context.RouteAsync(new Regex(@"/Account/Login(\?|$)"), HandleLoginRequestAsync);
+        }
 
         private async Task HandleLoginRequestAsync(IRoute route)
         {

@@ -1,29 +1,29 @@
 using Edubase.AcceptanceTests.GiasFrontEnd;
+using Edubase.AcceptanceTests.GiasFrontEnd.Pages;
 using Edubase.AcceptanceTests.Users;
 using Xunit;
+using static Microsoft.Playwright.Assertions;
 
 namespace Edubase.AcceptanceTests.Establishments
 {
-
     [Binding]
     [Scope(Feature = "Establishments")]
-    public sealed class EstablishmentsStepDefinitions
+    internal sealed class EstablishmentsStepDefinitions
     {
         private readonly IUsers users;
-        private readonly IGiasFrontEnd giasFrontEnd;
-        private readonly IEstablishments establishments;
-        private Establishment? establishment;
+        private readonly IGiasFrontEnd frontEnd;
         private User? user;
+        private GiasPage? currentGiasPage;
 
-        public EstablishmentsStepDefinitions(
-            IUsers users,
-            IGiasFrontEnd giasFrontEnd,
-            IEstablishments establishments)
+        public EstablishmentsStepDefinitions(IUsers users, IGiasFrontEnd frontEnd)
         {
             this.users = users;
-            this.giasFrontEnd = giasFrontEnd;
-            this.establishments = establishments;
+            this.frontEnd = frontEnd;
         }
+
+        private GiasEstablishmentDetailsPage EstablishmentDetailsPage => currentGiasPage as GiasEstablishmentDetailsPage
+            ?? throw new InvalidOperationException(
+                $"Expected the establishment details page but the current page is {currentGiasPage?.GetType().Name ?? "not open"}.");
 
         [Given("a user is not signed in")]
         public void GivenAUserIsNotSignedIn()
@@ -36,41 +36,65 @@ namespace Edubase.AcceptanceTests.Establishments
         {
             user = await users.GetBackOfficeUser();
 
-            await giasFrontEnd.SignIn(user);
+            await frontEnd.SignIn(user);
         }
 
         [When("the user requests the Establishment named {string}")]
         public async Task WhenTheUserRequestsTheEstablishmentNamed(string name)
         {
-            establishment = await establishments.FindEstablishment(name);
+            var searchPage = await frontEnd.OpenEstablishmentSearchPage();
+
+            currentGiasPage = await searchPage.SearchByName(name);
+
+            if (currentGiasPage is GiasEstablishmentSearchResultsPage resultsPage
+                && !await resultsPage.NoResultsMessage.IsVisibleAsync())
+            {
+                currentGiasPage = await resultsPage.OpenEstablishment(name);
+            }
         }
 
         [Then("the Establishment Name is {string}")]
-        public void ThenTheEstablishmentNameIs(string name)
+        public async Task ThenTheEstablishmentNameIs(string name)
         {
-            Assert.NotNull(establishment);
-            Assert.Equal(name, establishment.Name);
+            await Expect(EstablishmentDetailsPage.Name).ToHaveTextAsync(name);
         }
 
         [Then("the Establishment Type is {string}")]
-        public void ThenTheEstablishmentTypeIs(string type)
+        public async Task ThenTheEstablishmentTypeIs(string type)
         {
-            Assert.NotNull(establishment);
-            Assert.Equal(type, establishment.TypeName);
+            await Expect(EstablishmentDetailsPage.EstablishmentType).ToHaveTextAsync(type);
         }
 
         [Then("the Establishment is not found")]
-        public void ThenTheEstablishmentIsNotFound()
+        public async Task ThenTheEstablishmentIsNotFound()
         {
-            Assert.Null(establishment);
+            switch (currentGiasPage)
+            {
+                case GiasEstablishmentSearchPage searchPage:
+                    await Expect(searchPage.NoMatchError).ToBeVisibleAsync();
+                    break;
+                case GiasEstablishmentSearchResultsPage resultsPage:
+                    await Expect(resultsPage.NoResultsMessage).ToBeVisibleAsync();
+                    break;
+                default:
+                    Assert.Fail($"Expected a search with no matches but the current page is {currentGiasPage?.GetType().Name ?? "not open"}.");
+                    break;
+            }
         }
 
         [AfterScenario]
-        public async Task ReleaseUser()
+        public async Task CloseSession()
         {
-            if (user != null)
+            try
             {
-                await users.RemoveUser(user);
+                await frontEnd.DisposeAsync();
+            }
+            finally
+            {
+                if (user != null)
+                {
+                    await users.RemoveUser(user);
+                }
             }
         }
     }

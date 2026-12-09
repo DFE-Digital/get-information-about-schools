@@ -1,4 +1,3 @@
-using Edubase.AcceptanceTests.Configuration;
 using Edubase.AcceptanceTests.GiasFrontEnd;
 using Edubase.AcceptanceTests.GiasFrontEnd.Pages;
 using Edubase.AcceptanceTests.Users;
@@ -12,14 +11,14 @@ namespace Edubase.AcceptanceTests.LocalAuthorities
     internal sealed class LocalAuthoritiesStepDefinitions
     {
         private readonly IUsers users;
-        private readonly GiasFrontEndViaTheBrowser frontEnd;
+        private readonly IGiasFrontEnd frontEnd;
         private User? user;
         private GiasPage? currentGiasPage;
 
-        public LocalAuthoritiesStepDefinitions(IUsers users, Settings settings)
+        public LocalAuthoritiesStepDefinitions(IUsers users, IGiasFrontEnd frontEnd)
         {
             this.users = users;
-            frontEnd = new GiasFrontEndViaTheBrowser(settings);
+            this.frontEnd = frontEnd;
         }
 
         private GiasPage CurrentGiasPage => currentGiasPage
@@ -67,9 +66,9 @@ namespace Edubase.AcceptanceTests.LocalAuthorities
         }
 
         [Then("the page heading is {string}")]
-        public Task ThenThePageHeadingIs(string heading)
+        public async Task ThenThePageHeadingIs(string heading)
         {
-            return Expect(CurrentGiasPage.PageHeading).ToHaveTextAsync(heading);
+            await Expect(CurrentGiasPage.PageHeading).ToHaveTextAsync(heading);
         }
 
         [When("I scroll to the {string} heading")]

@@ -16,7 +16,7 @@ namespace Edubase.AcceptanceTests.Users
             this.logger = logger;
         }
 
-        public Task<User> GetBackOfficeUser()
+        public async Task<User> GetBackOfficeUser()
         {
             var backOfficeUsers =
                 from user in dbContext.SystemUsers
@@ -24,14 +24,14 @@ namespace Edubase.AcceptanceTests.Users
                 where userGroup.role == "ROLE_BACKOFFICE"
                 select user;
 
-            return GetAvailableUser(backOfficeUsers, "back-office", "GIAS Backoffice - TESTER ONLY");
+            return await GetAvailableUser(backOfficeUsers, "back-office", "GIAS Backoffice - TESTER ONLY");
         }
 
-        public Task<User> GetIndependentSchoolsUser()
+        public async Task<User> GetIndependentSchoolsUser()
         {
             var independentSchoolsUsers = dbContext.SystemUsers.Where(user => user.UserGroupCode == "IEBT");
 
-            return GetAvailableUser(independentSchoolsUsers, "IEBT", "GIAS Independent Schools - TESTER ONLY");
+            return await GetAvailableUser(independentSchoolsUsers, "IEBT", "GIAS Independent Schools - TESTER ONLY");
         }
 
         private async Task<User> GetAvailableUser(IQueryable<DboSystemUser> candidates, string description, string comment)

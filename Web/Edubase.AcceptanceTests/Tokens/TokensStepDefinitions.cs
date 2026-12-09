@@ -1,91 +1,115 @@
-using Edubase.AcceptanceTests.Establishments;
 using Edubase.AcceptanceTests.GiasFrontEnd;
+using Edubase.AcceptanceTests.GiasFrontEnd.Pages;
 using Edubase.AcceptanceTests.Users;
-using Xunit;
+using static Microsoft.Playwright.Assertions;
 
 namespace Edubase.AcceptanceTests
 {
     [Binding]
     [Scope(Feature = "Tokens")]
-    internal class TokensStepDefinitions
+    internal sealed class TokensStepDefinitions
     {
+        private static readonly int[] educationPhaseIds = { 3 };
+
         private readonly IUsers users;
-        private readonly IGiasFrontEnd giasFrontEnd;
-        private readonly EstablishmentSearchFilter filter = new() { EducationPhaseIds = new[] { 3 } };
-        private User user = null!;
+        private readonly IGiasFrontEnd frontEnd;
+        private User? user;
+        private GiasEstablishmentSearchResultsPage? searchResultsPage;
         private string savedToken = "";
         private string resultCount = "";
 
-        public TokensStepDefinitions(IUsers users, IGiasFrontEnd giasFrontEnd)
+        public TokensStepDefinitions(IUsers users, IGiasFrontEnd frontEnd)
         {
             this.users = users;
-            this.giasFrontEnd = giasFrontEnd;
+            this.frontEnd = frontEnd;
         }
+
+        private GiasEstablishmentSearchResultsPage SearchResultsPage => searchResultsPage
+            ?? throw new InvalidOperationException("Apply the establishment search filters before interacting with the results.");
 
         [Given("that I am a logged-in GIAS user")]
         public async Task GivenThatIAmALogged_InGIASUser()
         {
             user = await users.GetBackOfficeUser();
 
-            await giasFrontEnd.SignIn(user);
+            await frontEnd.SignIn(user);
         }
 
         [Given("I have applied one or more filters within GIAS")]
         public async Task GivenIHaveAppliedOneOrMoreFiltersWithinGIAS()
         {
-            savedToken = await giasFrontEnd.TokenizeEstablishmentSearchFilter(filter);
-            resultCount = (await giasFrontEnd.GetEstablishmentSearchFilterState()).ResultCount;
+            var searchPage = await frontEnd.OpenEstablishmentSearchPage();
+
+            searchResultsPage = await searchPage.SearchAllEstablishments();
+            savedToken = await searchResultsPage.FilterByEducationPhases(educationPhaseIds);
+            resultCount = await searchResultsPage.ResultCount.InnerTextAsync();
         }
 
         [When("I save the selected filters as a filter set")]
         public async Task WhenISaveTheSelectedFiltersAsAFilterSet()
         {
-            await giasFrontEnd.SaveEstablishmentSearchFilter(savedToken);
+            await SearchResultsPage.SaveFilterSet(savedToken);
         }
 
         [When("I log out of GIAS")]
         public async Task WhenILogOutOfGIAS()
         {
-            await giasFrontEnd.SignOut(user);
+            await frontEnd.SignOut();
         }
 
         [When("I subsequently log back into GIAS using the same user account")]
         public async Task WhenISubsequentlyLogBackIntoGIASUsingTheSameUserAccount()
         {
-            await giasFrontEnd.SignIn(user);
+            await frontEnd.SignIn(user!);
         }
 
         [Then("the system should remember my previously saved filter set")]
         public async Task ThenTheSystemShouldRememberMyPreviouslySavedFilterSet()
         {
-            var state = await giasFrontEnd.GetEstablishmentSearchFilterState();
+            await SearchResultsPage.WaitForResults();
 
-            Assert.Equal(savedToken, state.SavedToken);
-            Assert.True(state.IsSavedFilterSelected);
+            await Expect(SearchResultsPage.TokenField).ToHaveValueAsync(savedToken);
+            await Expect(SearchResultsPage.SavedFilterOption).ToBeCheckedAsync();
         }
 
         [Then("my saved filter set should be available for me to select and apply")]
         public async Task ThenMySavedFilterSetShouldBeAvailableForMeToSelectAndApply()
         {
-            var state = await giasFrontEnd.GetEstablishmentSearchFilterState();
+            await SearchResultsPage.WaitForResults();
 
-            Assert.True(state.IsSavedFilterAvailable);
+            await Expect(SearchResultsPage.SavedFilterOption).ToBeEnabledAsync();
         }
 
         [Then("the saved filter set should retain the filter criteria I previously selected")]
         public async Task ThenTheSavedFilterSetShouldRetainTheFilterCriteriaIPreviouslySelected()
         {
-            var state = await giasFrontEnd.GetEstablishmentSearchFilterState();
+            await SearchResultsPage.WaitForResults();
 
-            Assert.Equal(filter.EducationPhaseIds.OrderBy(id => id), state.EducationPhaseIds.OrderBy(id => id));
+            await SearchResultsPage.ExpectEducationPhasesSelected(educationPhaseIds);
         }
 
         [Then("applying the saved filter set should return the same filtering results.")]
         public async Task ThenApplyingTheSavedFilterSetShouldReturnTheSameFilteringResults_()
         {
-            var state = await giasFrontEnd.GetEstablishmentSearchFilterState();
+            await SearchResultsPage.WaitForResults();
 
-            Assert.Equal(resultCount, state.ResultCount);
+            await Expect(SearchResultsPage.ResultCount).ToHaveTextAsync(resultCount);
+        }
+
+        [AfterScenario]
+        public async Task CloseSession()
+        {
+            try
+            {
+                await frontEnd.DisposeAsync();
+            }
+            finally
+            {
+                if (user != null)
+                {
+                    await users.RemoveUser(user);
+                }
+            }
         }
     }
 }
