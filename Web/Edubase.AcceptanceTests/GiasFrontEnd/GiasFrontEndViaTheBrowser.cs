@@ -117,19 +117,15 @@ namespace Edubase.AcceptanceTests.GiasFrontEnd
 
         public async ValueTask DisposeAsync()
         {
-            try
+            var browserToClose = browser;
+            var playwrightToDispose = playwright;
+            browser = null;
+            playwright = null;
+
+            using (playwrightToDispose)
             {
-                if (browser != null)
-                {
-                    await browser.CloseAsync();
-                }
-            }
-            finally
-            {
-                playwright?.Dispose();
-                browser = null;
-                playwright = null;
-                browserTab = null;
+                if (browserToClose != null)
+                    await browserToClose.CloseAsync();
             }
         }
     }
