@@ -9,6 +9,7 @@ namespace Edubase.AcceptanceTests.GiasFrontEnd.Pages
         }
 
         public ILocator Name => browserTab.Locator("#establishment-name");
+        public ILocator Urn => browserTab.Locator("#urn-value");
         public ILocator EstablishmentType => browserTab.Locator("#establishment-type");
     }
 }

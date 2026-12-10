@@ -51,26 +51,44 @@ If runtime issues occur during the execution of acceptance tests check the follo
 ## Features and scenarios
 Start with [Establishments.feature](Establishments/Establishments.feature).
 It describes behaviour in Gherkin, using the domain language of Users and Establishments.
-The main example is:
+The feature contains two Scenario Outlines: searches using Starship's name, URN, postcode,
+local authority and all-establishment options, and searches using nonexistent names, URNs
+or locations. Example rows cover Anonymous, Back Office, IEBT and Academies Operations
+and Strategy users with both open-only and include-non-open scopes. The 40 Starship rows
+assert configured result totals; the 24 nonexistent-search rows assert a total of zero.
 
-```gherkin
-Scenario: Get an Establishment by name for a back office user
-    Given a back office user is signed in
-    When the user requests the Establishment named "The Starship Children's Centre"
-    Then the Establishment Name is "The Starship Children's Centre"
-    And the Establishment Type is "Children's centre"
-```
+The shared test record is [The Starship Children's Centre](https://get-information-schools.service.gov.uk/Establishments/Establishment/Details/20001):
+
+| Field | Value |
+| --- | --- |
+| URN | 20001 |
+| Type | Children's centre |
+| Status | Open |
+| Address | Bar Hill Primary School, Gladeside, Bar Hill, Cambridgeshire, CB23 8DY |
+| Postcode used for location search | CB23 8DY |
+| Local authority in the configured acceptance environment | Barking and Dagenham |
+
+The acceptance environment has obfuscated establishment data: its details page assigns
+Starship to Barking and Dagenham, whereas the public record assigns it to Cambridgeshire.
+The feature uses the environment's displayed local authority, not the public one. Keep
+these values aligned with the target environment; the tests do not rewrite its data.
+Name-search examples wait for the relevant autocomplete suggestion response before
+submitting the search.
+
+Each example compares the number of matches displayed by the search with its expected
+count. Searches that open a single establishment directly count as one; nonexistent
+searches verify the no-match indicator and count as zero. The broad-search expected totals
+are specific to each user type and the configured acceptance-test dataset, so update them
+if that dataset changes. The all-establishment examples have an empty search value because
+that option requires no text input.
 
 These tests make acceptance criteria executable against a running GIAS application.
 They connect a readable description of a user's intent to the application's observable
 behaviour, giving us regression checks across authentication and establishment retrieval.
 
-**The initial implementation primarily establishes a pattern to roll out across
-acceptance scenarios.** The three existing Get Establishment scenarios are the first
-examples of that pattern, rather than a comprehensive specification of establishment
-retrieval or access control. The main deliverable is a reusable structure in which more
-behaviours can be expressed without putting HTTP, authentication or response-parsing
-details into feature files.
+The outlines keep authentication, search options, scopes and expected visibility in
+Examples tables rather than repeating scenarios. Browser navigation, autocomplete and
+pagination remain in page objects rather than in the feature file.
 
 ## From the feature to executable steps
 
@@ -80,11 +98,11 @@ to methods marked with `[Given]`, `[When]` and `[Then]` in
 [EstablishmentsStepDefinitions](Establishments/EstablishmentsStepDefinitions.cs).
 Edit the feature and bindings, rather than the generated file.
 
-For the main scenario, the bindings perform these operations:
+For each scenario, the bindings perform these operations:
 
-1. Ask `IUsers` for a back office user and call `IGiasFrontEnd.SignIn(user)`.
-2. Call `IEstablishments.FindEstablishment(name)` to search by name through the browser and read the displayed establishment details.
-3. Use xUnit assertions to compare its name and type with the feature's expected values.
+1. Sign in as the example's user, or retain the fresh anonymous session.
+2. Open the search form and select the example's search option, value and open-schools-only setting.
+3. Compare the displayed number of matches with the example's expected count.
 
 The environment must already contain The Starship Children's Centre. The tests neither
 create nor modify establishment data.
@@ -242,12 +260,10 @@ Automatic redirects are disabled so the sign-in implementation can explicitly pr
 redirect. Simulator requests use a separate named client, also with automatic redirects
 disabled.
 
-The Establishments feature uses a fresh browser context for each scenario. Its unsigned-in
-scenario does not sign in and checks the public details page's name and type, rather than
-expecting the authenticated API's error. The third scenario searches for a deliberately
-nonexistent name and checks that the browser reports no results. Signed-in scenarios
-release their reserved user afterwards, including on failure; dependency disposal closes
-the browser.
+The Establishments feature uses a fresh browser context for every example row. Anonymous
+examples check the public UI rather than expecting the authenticated API's error. Searches
+for nonexistent input expect zero matches. Signed-in examples release their reserved user
+afterwards, including on failure; dependency disposal closes the browser.
 
 ## Running the examples
 

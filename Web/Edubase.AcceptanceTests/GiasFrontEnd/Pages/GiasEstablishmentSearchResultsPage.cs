@@ -22,16 +22,20 @@ namespace Edubase.AcceptanceTests.GiasFrontEnd.Pages
         public ILocator FilterAlert => browserTab.Locator(".gias-filter-save--alert:not(.hidden)");
         public ILocator EstablishmentUrns => browserTab.Locator("#results-container .result-urn-value");
         public ILocator ResultsContainer => browserTab.Locator("#results-container");
-        public ILocator NoResultsMessage => ResultsContainer.GetByText("There are no results for your search.", new() { Exact = false });
         public string? CurrentFilterToken => HttpUtility.ParseQueryString(new Uri(browserTab.Url).Query)["tok"];
-
-        public async Task<GiasEstablishmentDetailsPage> OpenEstablishment(string name)
-        {
-            await ResultsContainer.GetByRole(AriaRole.Link, new() { Name = name, Exact = true }).ClickAsync();
-            return new GiasEstablishmentDetailsPage(browserTab);
-        }
-
         public ILocator EducationPhase(int phaseId) => browserTab.Locator($"#option-select-phase-of-education input[value='{phaseId}']");
+
+        public async Task<int> GetResultCount()
+        {
+            await WaitForResults();
+            var countText = await ResultCount.InnerTextAsync();
+            if (!int.TryParse(countText, NumberStyles.Integer, CultureInfo.InvariantCulture, out var count))
+            {
+                throw new InvalidOperationException($"Could not parse establishment result count '{countText}'.");
+            }
+
+            return count;
+        }
 
         public async Task WaitForResults()
         {
