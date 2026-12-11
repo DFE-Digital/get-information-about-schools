@@ -73,6 +73,9 @@ namespace Edubase.Web.UI.Areas.Establishments.Controllers
                 model.SavedFilterToken = (await _userPreferenceRepository.GetAsync(userId))?.SavedSearchToken;
             }
 
+            // A token's stored filters include the SavedFilterToken captured when it was created; HiddenFor would render that stale ModelState value.
+            ModelState.Remove(nameof(model.SavedFilterToken));
+
             var payload = await GetEstablishmentSearchPayload(model);
             if (!payload.Success)
             {
