@@ -4,13 +4,13 @@ using Edubase.AcceptanceTests.Repositories;
 
 namespace Edubase.AcceptanceTests.Users
 {
-    internal sealed class UsersInSqlServer : IUsers
+    internal sealed class UsersInxxxServer : IUsers
     {
         private readonly AcceptanceTestsDbContext dbContext;
         private readonly IAcceptanceTestLogger logger;
         private static readonly ConcurrentDictionary<decimal, byte> backOfficeUsersInUse = new();
 
-        internal UsersInSqlServer(AcceptanceTestsDbContext dbContext, IAcceptanceTestLogger logger)
+        internal UsersInxxxServer(AcceptanceTestsDbContext dbContext, IAcceptanceTestLogger logger)
         {
             this.dbContext = dbContext;
             this.logger = logger;
