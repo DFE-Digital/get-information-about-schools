@@ -23,6 +23,5 @@ jobs:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           dockerfile-path: ./Web/Edubase.Web.UI/Dockerfile
           context: ./Web
-          target: final
-          main-branch: master
+          target: final          
           max-cache: true
