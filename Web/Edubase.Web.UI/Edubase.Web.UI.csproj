@@ -163,6 +163,7 @@
 
   <ItemGroup>
     <PackageReference Include="Azure.Monitor.OpenTelemetry.AspNetCore" Version="1.6.0" />
+    <PackageReference Include="Microsoft.VisualStudio.Azure.Containers.Tools.Targets" Version="1.24.2-preview.1" />
     <Reference Include="System.Data.OracleClient" />
     <Reference Include="System.ServiceModel" />
 
@@ -220,6 +221,7 @@
 
   <PropertyGroup>
     <RunCodeAnalysis>false</RunCodeAnalysis>
+    <DockerDefaultTargetOS>Linux</DockerDefaultTargetOS>    
   </PropertyGroup>
 
   <ProjectExtensions>
