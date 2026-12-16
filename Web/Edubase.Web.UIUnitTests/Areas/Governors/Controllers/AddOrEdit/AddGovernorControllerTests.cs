@@ -13,6 +13,7 @@ using Edubase.Services.Exceptions;
 using Edubase.Services.Governors.DisplayPolicies;
 using Edubase.Services.Governors.Models;
 using Edubase.Services.Groups.Models;
+using Edubase.Web.UI.Areas.Governors.Controllers;
 using Edubase.Web.UI.Areas.Governors.Models;
 using Edubase.Web.UI.Models;
 using Edubase.Web.UIUnitTests.Areas.Governors.TestBase;
@@ -220,12 +221,7 @@ namespace Edubase.Web.UIUnitTests.Areas.Governors.Controllers.AddOrEdit
             qs["m"] = "12";
             qs["y"] = "2024";
 
-            var controller = BuildController(qs);
-            var routeData = new RouteData();
-            routeData.Values["establishmentUrn"] = estabUrn;
-            routeData.Values["gid"] = gid;
-
-            controller.ControllerContext.RouteData = routeData;
+            var controller = BuildEstablishmentReplacementController(estabUrn, gid, qs);
 
             var previousGov = new GovernorModel
             {
@@ -249,9 +245,9 @@ namespace Edubase.Web.UIUnitTests.Areas.Governors.Controllers.AddOrEdit
             Assert.Equal("EstabReplaceChair", redirect.RouteName);
             Assert.Equal(estabUrn, redirect.RouteValues["establishmentUrn"]);
             Assert.Equal(gid, redirect.RouteValues["gid"]);
-            Assert.Equal("10", redirect.RouteValues["d"]);
-            Assert.Equal("12", redirect.RouteValues["m"]);
-            Assert.Equal("2024", redirect.RouteValues["y"]);
+            Assert.Equal("10", redirect.RouteValues["d"]?.ToString());
+            Assert.Equal("12", redirect.RouteValues["m"]?.ToString());
+            Assert.Equal("2024", redirect.RouteValues["y"]?.ToString());
             Assert.Equal("true", redirect.RouteValues["ri"]);
         }
 
@@ -320,12 +316,7 @@ namespace Edubase.Web.UIUnitTests.Areas.Governors.Controllers.AddOrEdit
             var qs = new NameValueCollection();
             qs["gid2"] = replacementGovernorId.ToString();
 
-            var controller = BuildController(qs);
-            var routeData = new RouteData();
-            routeData.Values["establishmentUrn"] = estabUrn;
-            routeData.Values["gid"] = gid;
-
-            controller.ControllerContext.RouteData = routeData;
+            var controller = BuildEstablishmentReplacementController(estabUrn, gid, qs);
 
             var model = new GovernorModel
             {
@@ -432,12 +423,7 @@ namespace Edubase.Web.UIUnitTests.Areas.Governors.Controllers.AddOrEdit
             var qs = new NameValueCollection();
             qs["gid2"] = replacementId.ToString();
 
-            var controller = BuildController(qs);
-            var routeData = new RouteData();
-            routeData.Values["establishmentUrn"] = estabUrn;
-            routeData.Values["gid"] = gid;
-
-            controller.ControllerContext.RouteData = routeData;
+            var controller = BuildEstablishmentReplacementController(estabUrn, gid, qs);
 
             var chair = new GovernorModel
             {
@@ -524,20 +510,22 @@ namespace Edubase.Web.UIUnitTests.Areas.Governors.Controllers.AddOrEdit
             Assert.Equal(1, vm.GovernorTitleId);
         }
 
-        [Fact]
-        public async Task Gov_AddEditOrReplace_Estab_ReplaceMode_ChairOfTrustees_BuildsExistingGovernors_WhenNoReplacementSelected()
+        [Theory]
+        [InlineData(null)]
+        [InlineData("9999")]
+        public async Task Gov_AddEditOrReplace_Estab_ReplaceMode_ChairOfTrustees_BuildsExistingGovernors_WhenNoEligibleReplacementSelected(string replacementGovernorId)
         {
             // Arrange
             var estabUrn = 4002;
             var gid = 201;
 
             var qs = new NameValueCollection();
-            var controller = BuildController(qs);
-            var routeData = new RouteData();
-            routeData.Values["establishmentUrn"] = estabUrn;
-            routeData.Values["gid"] = gid;
+            if (replacementGovernorId != null)
+            {
+                qs["gid2"] = replacementGovernorId;
+            }
 
-            controller.ControllerContext.RouteData = routeData;
+            var controller = BuildEstablishmentReplacementController(estabUrn, gid, qs);
 
             var chair = new GovernorModel
             {
@@ -611,6 +599,7 @@ namespace Edubase.Web.UIUnitTests.Areas.Governors.Controllers.AddOrEdit
             var view = Assert.IsType<ViewResult>(result);
             var vm = Assert.IsType<CreateEditGovernorViewModel>(view.Model);
             Assert.Equal(CreateEditGovernorViewModel.EditMode.Replace, vm.Mode);
+            Assert.Null(vm.SelectedGovernor);
 
             var existing = vm.ExistingGovernors.ToList();
             Assert.Equal(2, existing.Count);
@@ -752,12 +741,7 @@ namespace Edubase.Web.UIUnitTests.Areas.Governors.Controllers.AddOrEdit
             qs["y"] = "2024";
             qs["rag"] = "true";
 
-            var controller = BuildController(qs);
-            var routeData = new RouteData();
-            routeData.Values["establishmentUrn"] = estabUrn;
-            routeData.Values["gid"] = gid;
-
-            controller.ControllerContext.RouteData = routeData;
+            var controller = BuildEstablishmentReplacementController(estabUrn, gid, qs);
 
             var chair = new GovernorModel
             {
@@ -1974,6 +1958,16 @@ namespace Edubase.Web.UIUnitTests.Areas.Governors.Controllers.AddOrEdit
             // Assert
             Assert.NotNull(vm);
             Assert.Equal(estabUrn, vm.EstablishmentUrn);
+        }
+
+        private GovernorController BuildEstablishmentReplacementController(
+            int establishmentUrn, int governorId, NameValueCollection queryString)
+        {
+            var controller = BuildController(queryString);
+            controller.Request.Path = $"/Establishment/Edit/{establishmentUrn}/Governance/Replace/{governorId}";
+            controller.RouteData.Values["establishmentUrn"] = establishmentUrn;
+            controller.RouteData.Values["gid"] = governorId;
+            return controller;
         }
     }
 }

@@ -239,10 +239,10 @@ namespace Edubase.Web.UI.Areas.Governors.Controllers
         {
             var replaceGovernorState = new
             {
-                ReplacementGovernorId = int.TryParse(Request.Query["gid2"], out var gid2) ? gid2 : 0,
-                AppointmentEndDateDay = int.TryParse(Request.Query["d"], out var day) ? day : 0,
-                AppointmentEndDateMonth = int.TryParse(Request.Query["m"], out var month) ? month : 0,
-                AppointmentEndDateYear = int.TryParse(Request.Query["y"], out var year) ? year : 0,
+                ReplacementGovernorId = int.TryParse(Request.Query["gid2"], out var gid2) ? gid2 : (int?) null,
+                AppointmentEndDateDay = int.TryParse(Request.Query["d"], out var day) ? day : (int?) null,
+                AppointmentEndDateMonth = int.TryParse(Request.Query["m"], out var month) ? month : (int?) null,
+                AppointmentEndDateYear = int.TryParse(Request.Query["y"], out var year) ? year : (int?) null,
                 Reinstate = Request.Query["rag"] == "true"
             };
 
@@ -321,10 +321,14 @@ namespace Edubase.Web.UI.Areas.Governors.Controllers
                                         x.RoleId == (int) eLookupGovernorRole.Trustee).OrderBy(x => x.Person_LastName)
                             .ToArray();
 
-                        if (replaceGovernorState.ReplacementGovernorId is int selectedId)
+                        var selectedGovernor = replaceGovernorState.ReplacementGovernorId is int selectedId
+                            ? governorsOrTrustees.FirstOrDefault(x => x.Id == selectedId)
+                            : null;
+
+                        if (selectedGovernor != null)
                         {
-                            viewModel.SelectedGovernor = governorsOrTrustees.FirstOrDefault(x => x.Id == selectedId);
-                            PrepopulateFields(viewModel.SelectedGovernor, viewModel);
+                            viewModel.SelectedGovernor = selectedGovernor;
+                            PrepopulateFields(selectedGovernor, viewModel);
                         }
 
                         viewModel.ExistingGovernors = governorsOrTrustees.Select(x => new SelectListItem
@@ -390,7 +394,7 @@ namespace Edubase.Web.UI.Areas.Governors.Controllers
             if (replaceGovernorState.AppointmentEndDateDay is int appointmentDay)
             {
                 viewModel.ReinstateAsGovernor = replaceGovernorState.Reinstate;
-                viewModel.ReplaceGovernorViewModel.AppointmentEndDate.Day = day;
+                viewModel.ReplaceGovernorViewModel.AppointmentEndDate.Day = appointmentDay;
                 viewModel.ReplaceGovernorViewModel.AppointmentEndDate.Month = replaceGovernorState.AppointmentEndDateMonth;
                 viewModel.ReplaceGovernorViewModel.AppointmentEndDate.Year = replaceGovernorState.AppointmentEndDateYear;
             }

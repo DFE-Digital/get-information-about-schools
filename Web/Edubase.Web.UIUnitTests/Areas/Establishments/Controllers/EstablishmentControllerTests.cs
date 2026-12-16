@@ -1,10 +1,13 @@
 using Microsoft.Extensions.Configuration;
 using System;
 using System.Collections.Generic;
+using System.Security.Claims;
 using System.Security.Principal;
 using System.Threading.Tasks;
-using System.Web;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Routing;
+using Microsoft.AspNetCore.Routing;
 using AutoMapper;
 using Edubase.Common;
 using Edubase.Services.Core;
@@ -46,11 +49,8 @@ namespace Edubase.Web.UI.Areas.Establishments.Controllers.UnitTests
         private readonly Mock<IResourcesHelper> mockResourcesHelper = new Mock<IResourcesHelper>(MockBehavior.Loose);
         private readonly Mock<ISecurityService> mockSecurityService = new Mock<ISecurityService>(MockBehavior.Strict);
         private readonly Mock<IExternalLookupService> mockExternalLookupService = new Mock<IExternalLookupService>(MockBehavior.Strict);
-        private readonly Mock<HttpRequestBase> mockHttpRequestBase = new Mock<HttpRequestBase>(MockBehavior.Strict);
-        private readonly Mock<HttpContextBase> mockHttpContextBase = new Mock<HttpContextBase>(MockBehavior.Strict);
-        private readonly Mock<IPrincipal> mockPrincipal = new Mock<IPrincipal>(MockBehavior.Strict);
+        private readonly Mock<ClaimsPrincipal> mockPrincipal = new Mock<ClaimsPrincipal>(MockBehavior.Strict);
         private readonly Mock<IIdentity> mockIdentity = new Mock<IIdentity>(MockBehavior.Strict);
-        private readonly Mock<ControllerContext> mockControllerContext = new Mock<ControllerContext>(MockBehavior.Strict);
         private readonly Mock<IUrlHelper> mockUrlHelper = new Mock<IUrlHelper>(MockBehavior.Loose);
         private readonly Mock<IFSCPDService> mockFscpdService = new Mock<IFSCPDService>(MockBehavior.Strict);
         private readonly Mock<IFBService> mockFbService = new Mock<IFBService>(MockBehavior.Strict);
@@ -61,12 +61,13 @@ namespace Edubase.Web.UI.Areas.Establishments.Controllers.UnitTests
         {
             mockCachedLookupService = MockHelper.SetupCachedLookupService();
 
+            mockPrincipal.SetupGet(x => x.Identity).Returns(mockIdentity.Object);
             mockLookupService = MockHelper.SetupLookupService(mockPrincipal.Object);
 
             mockEstablishmentReadService.Setup(e => e.GetEstabType2EducationPhaseMap())
                .Returns(new Dictionary<eLookupEstablishmentType, eLookupEducationPhase[]>());
 
-            mockUrlHelper.Setup(u => u.RouteUrl(It.IsAny<string>(), It.IsAny<object>()))
+            mockUrlHelper.Setup(u => u.RouteUrl(It.IsAny<UrlRouteContext>()))
                 .Returns("fake url");
 
             controller = new EstablishmentController(
@@ -81,30 +82,11 @@ namespace Edubase.Web.UI.Areas.Establishments.Controllers.UnitTests
                 mockLookupService.Object,
                 mockGovernorsGridViewModelFactory.Object, new ConfigurationBuilder().AddInMemoryCollection().Build());
 
-            SetupController();
-        }
-
-
-        private void SetupHttpRequest()
-        {
-            mockHttpRequestBase.SetupGet(x => x.QueryString)
-                .Returns(HttpUtility.ParseQueryString(string.Empty));
-            mockHttpContextBase.SetupGet(x => x.Request)
-                .Returns(mockHttpRequestBase.Object);
-            mockHttpContextBase.SetupGet(x => x.User)
-                .Returns(mockPrincipal.Object);
-            mockControllerContext.SetupGet(x => x.HttpContext)
-                .Returns(mockHttpContextBase.Object);            
-            mockControllerContext.SetupGet(x => x.RouteData)
-                .Returns(new Microsoft.AspNetCore.Routing.RouteData());
-            mockPrincipal.SetupGet(x => x.Identity)
-                .Returns(mockIdentity.Object);
-        }
-
-        protected void SetupController()
-        {
-            SetupHttpRequest();
-            controller.ControllerContext = mockControllerContext.Object;            
+            controller.ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext { User = mockPrincipal.Object },
+                RouteData = new RouteData()
+            };
             controller.Url = mockUrlHelper.Object;
         }
 
