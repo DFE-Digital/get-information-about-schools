@@ -57,6 +57,30 @@ or locations. Example rows cover Anonymous, Back Office, IEBT and Academies Oper
 and Strategy users with both open-only and include-non-open scopes. The 40 Starship rows
 assert configured result totals; the 24 nonexistent-search rows assert a total of zero.
 
+[EstablishmentsOptimisedByUser.feature](Establishments/EstablishmentsOptimisedByUser.feature)
+groups the same 40 Starship searches into four scenarios, one per user type. Its dedicated
+[step definitions](Establishments/EstablishmentsOptimisedByUserStepDefinitions.cs) do not
+reuse the original feature's bindings. Each authenticated scenario signs in once; the
+anonymous scenario verifies an unsigned-in session without reserving a user. Each search
+opens a fresh search form and explicitly selects its criteria in the same browser context.
+The expected-count table corresponds to the criteria table by row order; mismatches
+report the row and criteria, and test output records each search and its result count.
+Scenarios retain independent browser contexts and user reservations, released even on
+failure. Rows within a scenario intentionally share authentication and browser state;
+a navigation failure stops the remaining rows in that scenario. The original feature
+remains available for individual-case reporting; running both repeats the 40 checks.
+
+[EstablishmentsOptimisedByUser2.feature](Establishments/EstablishmentsOptimisedByUser2.feature)
+uses a single table per user containing search criteria and expected match counts together.
+Its dedicated [step definitions](Establishments/EstablishmentsOptimisedByUser2StepDefinitions.cs)
+are scoped only to `Establishment search results by user type` and do not call other
+step definitions. The Given step validates and records the searches, the When step
+performs them in order using the existing page objects, and the Then step checks every
+recorded count against its own row's expectation. `Open Only` accepts `Yes` or `No`.
+Each scenario keeps one isolated browser session and signs in at most once, with browser
+and user cleanup on failure. Running all three establishment features repeats the same
+40 Starship checks three times.
+
 The shared test record is [The Starship Children's Centre](https://get-information-schools.service.gov.uk/Establishments/Establishment/Details/20001):
 
 | Field | Value |
