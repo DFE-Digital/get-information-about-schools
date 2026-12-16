@@ -15,6 +15,17 @@ jobs:
 
     steps:
       - uses: actions/checkout@v7
+  
+      - name: Set Docker image tags
+        run: |
+          repository="ghcr.io/${GITHUB_REPOSITORY,,}"
+          {
+            echo 'TAGS_VAR<<EOF'
+            echo "$repository:$GITHUB_SHA"
+            echo "$repository:${GITHUB_REF_NAME##*/}"
+            echo "$repository:0.0.0_$GITHUB_RUN_NUMBER"
+            echo EOF
+          } >> "$GITHUB_ENV"
 
       - name: Build and push Docker image
         id: build-image
