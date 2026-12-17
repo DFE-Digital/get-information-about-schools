@@ -1,140 +1,101 @@
-//using System.Collections.Generic;
-//using System.Security.Principal;
-//using System.Threading.Tasks;
-//using System.Web;
-//using Edubase.Services.Domain;
-//using Edubase.Services.Groups;
-//using Edubase.Services.Groups.Downloads;
-//using Edubase.Services.Groups.Models;
-//using Edubase.Services.Groups.Search;
-//using Edubase.Services.Lookup;
-//using Edubase.Web.UI.Areas.Groups.Models;
-//using Moq;
-//using Xunit;
-//using Microsoft.AspNetCore.Mvc;
+using System;
+using System.Collections.Generic;
+using System.Security.Principal;
+using System.Threading.Tasks;
+using Edubase.Services.Domain;
+using Edubase.Services.Groups;
+using Edubase.Services.Groups.Downloads;
+using Edubase.Services.Groups.Models;
+using Edubase.Services.Groups.Search;
+using Edubase.Services.Lookup;
+using Edubase.Web.UI.Areas.Groups.Models;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Moq;
+using Xunit;
 
-//namespace Edubase.Web.UI.Areas.Groups.Controllers.UnitTests
-//{
-//    public class GroupSearchControllerTests
-//    {
-//        [Fact]
-//        public async Task GroupSearch_Index_ReturnsAllGroupsByDefault()
-//        {
-//            var grs = new Mock<IGroupReadService>();
-//            var gds = new Mock<IGroupDownloadService>();
-//            var cls = new Mock<ICachedLookupService>();
-//            var request = new Mock<HttpRequestBase>();
-//            var context = new Mock<HttpContextBase>();
+namespace Edubase.Web.UI.Areas.Groups.Controllers.UnitTests
+{
+    public class GroupSearchControllerTests
+    {
+        private readonly Mock<IGroupReadService> groupReadService = new Mock<IGroupReadService>(MockBehavior.Strict);
+        private readonly Mock<ICachedLookupService> lookupService = new Mock<ICachedLookupService>(MockBehavior.Strict);
+        private readonly GenericPrincipal principal = new GenericPrincipal(new GenericIdentity("bob"), new[] { "superhuman" });
+        private readonly GroupSearchController controller;
 
-//            request.SetupGet(x => x.QueryString).Returns(HttpUtility.ParseQueryString(string.Empty));
-//            context.SetupGet(x => x.Request).Returns(request.Object);
-//            context.SetupGet(x => x.User).Returns(new GenericPrincipal(new GenericIdentity("bob"), new[] { "superhuman" }));
+        public GroupSearchControllerTests()
+        {
+            lookupService.Setup(x => x.GroupTypesGetAllAsync()).ReturnsAsync(Array.Empty<LookupDto>());
+            lookupService.Setup(x => x.GroupStatusesGetAllAsync()).ReturnsAsync(Array.Empty<LookupDto>());
 
-//            grs.Setup(x => x.SearchAsync(It.IsAny<GroupSearchPayload>(), It.IsAny<IPrincipal>()))
-//                .ReturnsAsync(() => new ApiPagedResult<SearchGroupDocument>(2, new List<SearchGroupDocument>()
-//                {
-//                    new SearchGroupDocument{ Name="Group 1" },
-//                    new SearchGroupDocument{ Name="Group 2" }
-//                }));
+            var downloadService = new Mock<IGroupDownloadService>(MockBehavior.Strict);
+            controller = new GroupSearchController(groupReadService.Object, downloadService.Object, lookupService.Object)
+            {
+                ControllerContext = new ControllerContext
+                {
+                    HttpContext = new DefaultHttpContext { User = principal }
+                }
+            };
+        }
 
-//            var subject = new GroupSearchController(grs.Object, gds.Object, cls.Object);
-//            subject.ControllerContext = new ControllerContext(context.Object, new RouteData(), subject);
+        [Fact]
+        public async Task GroupSearch_Index_ReturnsAllGroupsByDefault()
+        {
+            groupReadService.Setup(x => x.SearchAsync(It.IsAny<GroupSearchPayload>(), principal))
+                .ReturnsAsync(new ApiPagedResult<SearchGroupDocument>(2, new List<SearchGroupDocument>
+                {
+                    new SearchGroupDocument { Name = "Group 1" },
+                    new SearchGroupDocument { Name = "Group 2" }
+                }));
 
-//            var vm = new GroupSearchViewModel();
-//            var result = await subject.Index(vm) as ViewResult;
+            var result = Assert.IsType<ViewResult>(await controller.Index(new GroupSearchViewModel()));
+            Assert.Equal("GroupResults", result.ViewName);
+            var model = Assert.IsType<GroupSearchViewModel>(result.Model);
+            Assert.Equal(2, model.Count);
+            Assert.Collection(model.Results,
+                group => Assert.Equal("Group 1", group.Name),
+                group => Assert.Equal("Group 2", group.Name));
+        }
 
-//            Assert.NotNull(result);
-//            Assert.Equal("GroupResults", result.ViewName);
-//        }
+        [Fact]
+        public async Task GroupSearch_Index_OneResultRedirectsToDetailPage()
+        {
+            groupReadService.Setup(x => x.SearchAsync(It.IsAny<GroupSearchPayload>(), principal))
+                .ReturnsAsync(new ApiPagedResult<SearchGroupDocument>(1, new List<SearchGroupDocument>
+                {
+                    new SearchGroupDocument { Name = "Group 1", GroupUId = 123 }
+                }));
 
-//        [Fact()]
-//        public async Task GroupSearch_Index_OneResultRedirectsToDetailPage()
-//        {
-//            var grs = new Mock<IGroupReadService>();
-//            var gds = new Mock<IGroupDownloadService>();
-//            var cls = new Mock<ICachedLookupService>();
-//            var request = new Mock<HttpRequestBase>();
-//            var context = new Mock<HttpContextBase>();
+            var result = Assert.IsType<RedirectToRouteResult>(await controller.Index(new GroupSearchViewModel()));
+            Assert.Equal("GroupDetails", result.RouteName);
+            Assert.Equal(123, result.RouteValues["id"]);
+        }
 
-//            request.SetupGet(x => x.QueryString).Returns(HttpUtility.ParseQueryString(string.Empty));
-//            context.SetupGet(x => x.Request).Returns(request.Object);
-//            context.SetupGet(x => x.User).Returns(new GenericPrincipal(new GenericIdentity("bob"), new[] { "superhuman" }));
+        [Fact]
+        public async Task GroupSearch_Index_SearchByIdRedirectsToDetailPage()
+        {
+            groupReadService.Setup(x => x.SearchByIdsAsync(It.IsAny<string>(), 1000, It.IsAny<string>(), It.IsAny<int?>(), principal))
+                .ReturnsAsync(new ApiPagedResult<SearchGroupDocument>(1, new List<SearchGroupDocument>
+                {
+                    new SearchGroupDocument { Name = "Group 1000", GroupUId = 1000 }
+                }));
 
-//            grs.Setup(x => x.SearchAsync(It.IsAny<GroupSearchPayload>(),  It.IsAny<IPrincipal>()))
-//                .ReturnsAsync(() => new ApiPagedResult<SearchGroupDocument>(1, new List<SearchGroupDocument>()
-//                {
-//                    new SearchGroupDocument{ Name="Group 1", GroupUId = 123 }
-//                }));
+            var model = new GroupSearchViewModel();
+            model.GroupSearchModel.Text = "1000";
+            var result = Assert.IsType<RedirectToRouteResult>(await controller.Index(model));
+            Assert.Equal("GroupDetails", result.RouteName);
+            Assert.Equal(1000, result.RouteValues["id"]);
+        }
 
-//            var subject = new GroupSearchController(grs.Object, gds.Object, cls.Object);
-//            subject.ControllerContext = new ControllerContext(context.Object, new RouteData(), subject);
-
-//            var vm = new GroupSearchViewModel();
-//            var result = await subject.Index(vm) as RedirectToRouteResult;
-
-//            Assert.NotNull(result);
-//            Assert.Equal("Details", result.RouteValues["action"]);
-//            Assert.Equal("Group", result.RouteValues["controller"]);
-//            Assert.Equal(123, result.RouteValues["id"]);
-//            Assert.Equal("Groups", result.RouteValues["area"]);
-//        }
-
-//        [Fact()]
-//        public async Task GroupSearch_Index_SearchByIdRedirectsToDetailPage()
-//        {
-//            var grs = new Mock<IGroupReadService>(MockBehavior.Strict);
-//            var gds = new Mock<IGroupDownloadService>();
-//            var cls = new Mock<ICachedLookupService>();
-//            var request = new Mock<HttpRequestBase>();
-//            var context = new Mock<HttpContextBase>();
-
-//            var principal = new GenericPrincipal(new GenericIdentity("bob"), new[] { "superhuman" });
-//            request.SetupGet(x => x.QueryString).Returns(HttpUtility.ParseQueryString(string.Empty));
-//            context.SetupGet(x => x.Request).Returns(request.Object);
-//            context.SetupGet(x => x.User).Returns(principal);
-
-//            grs.Setup(x => x.SearchByIdsAsync(It.IsAny<string>(),
-//                It.Is<int?>(i => i == 1000),
-//                It.IsAny<string>(),
-//                It.IsAny<int?>(),
-//                It.Is<IPrincipal>(p => p == principal)))
-//                .ReturnsAsync(() => new ApiPagedResult<SearchGroupDocument>(1, new List<SearchGroupDocument>()
-//                {
-//                    new SearchGroupDocument{ Name="Group 1000", GroupUId = 1000 }
-//                }));
-
-//            var subject = new GroupSearchController(grs.Object, gds.Object, cls.Object);
-//            subject.ControllerContext = new ControllerContext(context.Object, new RouteData(), subject);
-
-//            var vm = new GroupSearchViewModel();
-//            vm.GroupSearchModel.Text = "1000";
-//            var result = await subject.Index(vm) as RedirectToRouteResult;
-
-//            Assert.NotNull(result);
-//            Assert.Equal("Details", result.RouteValues["action"]);
-//            Assert.Equal("Group", result.RouteValues["controller"]);
-//            Assert.Equal(1000, result.RouteValues["id"]);
-//            Assert.Equal("Groups", result.RouteValues["area"]);
-//        }
-
-//        [Fact()]
-//        public async Task GroupSearch_Index_AutosuggestRedirectsToDetailPage()
-//        {
-//            var grs = new Mock<IGroupReadService>(MockBehavior.Strict);
-//            var gds = new Mock<IGroupDownloadService>(MockBehavior.Strict);
-//            var cls = new Mock<ICachedLookupService>(MockBehavior.Strict);
-
-//            var subject = new GroupSearchController(grs.Object, gds.Object, cls.Object);
-
-//            var vm = new GroupSearchViewModel();
-//            vm.GroupSearchModel.AutoSuggestValue = "1000";
-//            var result = await subject.Index(vm) as RedirectToRouteResult;
-
-//            Assert.NotNull(result);
-//            Assert.Equal("Details", result.RouteValues["action"]);
-//            Assert.Equal("Group", result.RouteValues["controller"]);
-//            Assert.Equal(1000, result.RouteValues["id"]);
-//            Assert.Equal("Groups", result.RouteValues["area"]);
-//        }
-//    }
-//}
+        [Fact]
+        public async Task GroupSearch_Index_AutosuggestRedirectsToDetailPage()
+        {
+            var model = new GroupSearchViewModel();
+            model.GroupSearchModel.AutoSuggestValue = "1000";
+            var result = Assert.IsType<RedirectToRouteResult>(await controller.Index(model));
+            Assert.Equal("GroupDetails", result.RouteName);
+            Assert.Equal(1000, result.RouteValues["id"]);
+            lookupService.VerifyNoOtherCalls();
+        }
+    }
+}
