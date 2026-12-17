@@ -9,7 +9,7 @@ namespace Edubase.AcceptanceTests.Establishments
 {
     [Binding]
     [Scope(Feature = "Establishment search results by user type")]
-    internal sealed class EstablishmentsOptimisedByUser2StepDefinitions
+    internal sealed class EstablishmentsSearchStepDefinitions
     {
         private readonly IUsers users;
         private readonly IGiasFrontEnd frontEnd;
@@ -18,7 +18,7 @@ namespace Edubase.AcceptanceTests.Establishments
         private readonly List<int> matchCounts = new();
         private User? user;
 
-        public EstablishmentsOptimisedByUser2StepDefinitions(IUsers users, IGiasFrontEnd frontEnd, IAcceptanceTestLogger logger)
+        public EstablishmentsSearchStepDefinitions(IUsers users, IGiasFrontEnd frontEnd, IAcceptanceTestLogger logger)
         {
             this.users = users;
             this.frontEnd = frontEnd;
@@ -57,7 +57,7 @@ namespace Edubase.AcceptanceTests.Establishments
         [Given("the following establishment searches are defined:")]
         public void GivenTheFollowingEstablishmentSearchesAreDefined(Table table)
         {
-            Assert.Equal(new[] { "Search By", "Search Value", "Open Only", "Expected Matches" }, table.Header);
+            Assert.Equal(new[] { "Search By", "Search Value", "Include Open Schools Only", "Expected Matches" }, table.Header);
             Assert.NotEmpty(table.Rows);
             searches.Clear();
             matchCounts.Clear();
@@ -73,11 +73,11 @@ namespace Edubase.AcceptanceTests.Establishments
                     "All Establishments" => "all establishments",
                     var value => throw new ArgumentException($"Unknown Search By value: {value}.", nameof(table))
                 };
-                var openOnly = row["Open Only"] switch
+                var openOnly = row["Include Open Schools Only"] switch
                 {
                     "Yes" => true,
                     "No" => false,
-                    var value => throw new ArgumentException($"Unknown Open Only value: {value}.", nameof(table))
+                    var value => throw new ArgumentException($"Unknown Include Open Schools Only value: {value}.", nameof(table))
                 };
                 var expected = int.Parse(row["Expected Matches"], NumberStyles.None, CultureInfo.InvariantCulture);
                 searches.Add((searchBy, row["Search Value"], openOnly, expected));
@@ -92,7 +92,7 @@ namespace Edubase.AcceptanceTests.Establishments
 
             foreach (var search in searches)
             {
-                logger.LogInformation($"Search row {matchCounts.Count + 1}: Search By='{search.SearchBy}', Search Value='{search.Value}', Open Only={search.OpenOnly}.");
+                logger.LogInformation($"Search row {matchCounts.Count + 1}: Search By='{search.SearchBy}', Search Value='{search.Value}', Include Open Schools Only={search.OpenOnly}.");
                 var searchPage = await frontEnd.OpenEstablishmentSearchPage();
                 await searchPage.SelectSearchType(search.SearchBy);
                 await searchPage.SetSearchValue(search.SearchBy, search.Value);
@@ -121,7 +121,7 @@ namespace Edubase.AcceptanceTests.Establishments
             {
                 var search = searches[index];
                 Assert.True(search.Expected == matchCounts[index],
-                    $"Search row {index + 1} (Search By='{search.SearchBy}', Search Value='{search.Value}', Open Only={search.OpenOnly}): " +
+                    $"Search row {index + 1} (Search By='{search.SearchBy}', Search Value='{search.Value}', Include Open Schools Only={search.OpenOnly}): " +
                     $"expected {search.Expected} matches but found {matchCounts[index]}.");
             }
         }
