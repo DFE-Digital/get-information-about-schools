@@ -3,6 +3,8 @@ using Edubase.Services.Enums;
 using Edubase.Services.Establishments.Downloads;
 using Edubase.Web.UI.Helpers.ModelBinding;
 using Edubase.Web.UI.Models.Search;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
+using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -21,7 +23,7 @@ namespace Edubase.Web.UI.Areas.Establishments.Models.Search
 
         public eFileFormat? FileFormat { get; set; }
         public eDataSet? Dataset { get; set; }
-        public ProgressDto Progress { get { throw new Exception("Progress object not available"); } }
+        ProgressDto IDownloadGenerationProgressModel.Progress { get { throw new Exception("Progress object not available"); } }
         public int? Step => null;
         public int? TotalSteps => null;
         public string DownloadName => "establishment";
@@ -42,6 +44,7 @@ namespace Edubase.Web.UI.Areas.Establishments.Models.Search
         [BindAlias(SelectedCustomFieldsBindAlias)]
         public string[] SelectedCustomFields { get; set; } = new string[0];
 
+        [BindNever, ValidateNever]
         public IEnumerable<CustomFieldGroup> CustomFieldsByCategory => CustomFields.GroupBy(x => x.Category).OrderBy(x => x.Key).Select(x => new CustomFieldGroup { Category = x.FirstOrDefault()?.Category, CustomFields = x.OrderBy(y => y.Name).AsEnumerable() });
 
         public bool ViewedCustomFields { get; set; } = false;

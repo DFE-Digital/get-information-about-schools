@@ -19,7 +19,7 @@ using Newtonsoft.Json;
 
 namespace Edubase.Web.UI.Areas.Groups.Controllers
 {
-    [Route("Groups/Search/{action=index}")]
+    [Route("Groups/Search")]
     [Microsoft.AspNetCore.Mvc.Area("Groups")]
     public class GroupSearchController : EduBaseController
     {
@@ -37,7 +37,8 @@ namespace Edubase.Web.UI.Areas.Groups.Controllers
             _groupDownloadService = groupDownloadService;
         }
 
-        [HttpGet]
+        [HttpGet("")]
+        [HttpGet("Index", Order = 1)]
         public async Task<ActionResult> Index(GroupSearchViewModel model) => await SearchGroups(model);
 
         [HttpGet, Route("results-js")]

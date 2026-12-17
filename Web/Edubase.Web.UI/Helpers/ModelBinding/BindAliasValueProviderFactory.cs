@@ -21,7 +21,7 @@ namespace Edubase.Web.UI.Helpers.ModelBinding
             return Task.CompletedTask;
         }
 
-        private sealed class BindAliasValueProvider : IValueProvider
+        internal sealed class BindAliasValueProvider : IValueProvider
         {
             private readonly IReadOnlyDictionary<string, string[]> _aliasMap;
             private readonly IQueryCollection _query;

@@ -464,7 +464,7 @@ class GiasFiltering {
 
         data: self.searchParams,
         headers: {
-          'RequestVerificationToken': csrfToken
+          'X-CSRF-TOKEN': csrfToken
         },
         success: function (data, status, xhr) {
           console.debug(data)

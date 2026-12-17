@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Edubase.Common;
 using Edubase.Data.Repositories;
+using Edubase.Web.UI.Helpers.ModelBinding;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Mvc.ModelBinding.Binders;
@@ -41,6 +42,8 @@ namespace Edubase.Web.UI.Helpers.ValueProviders
             var tokenQueryCollection = new QueryCollection(new Dictionary<string, Microsoft.Extensions.Primitives.StringValues>(parsedQuery));
             var tokenValueProvider = new QueryStringValueProvider(BindingSource.Query, tokenQueryCollection, CultureInfo.CurrentCulture);
 
+            var aliasMap = DefaultModelBinderEx.BuildAliasMap(context.ActionContext);
+            context.ValueProviders.Add(new BindAliasValueProviderFactory.BindAliasValueProvider(aliasMap, tokenQueryCollection));
             context.ValueProviders.Add(tokenValueProvider);
             return Task.CompletedTask;
         }

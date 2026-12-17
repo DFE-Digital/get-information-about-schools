@@ -120,14 +120,7 @@ namespace Edubase.Web.UI.Areas.Establishments.Models.Search
 
         public double GetRadiusOption() => RadiusInMiles ?? 3;
 
-        private Lazy<LatLon> _coordinate;
-
-        public LatLon LocationSearchCoordinate => _coordinate.Value;
-
-        public EstablishmentSearchViewModel()
-        {
-            _coordinate = new Lazy<LatLon>(() => LatLon.Parse(LocationSearchModel.AutoSuggestValue));
-        }
+        public LatLon LocationSearchCoordinate => LatLon.Parse(LocationSearchModel.AutoSuggestValue);
 
         public SearchPayloadViewModel TextSearchModel { get; set; } = new SearchPayloadViewModel();
         public SearchPayloadViewModel LocationSearchModel { get; set; } = new SearchPayloadViewModel();

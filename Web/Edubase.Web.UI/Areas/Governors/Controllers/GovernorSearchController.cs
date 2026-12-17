@@ -21,7 +21,7 @@ using Newtonsoft.Json;
 
 namespace Edubase.Web.UI.Areas.Governors.Controllers
 {
-    [Route("Governors/Search/{action=index}")]
+    [Route("Governors/Search")]
     [Microsoft.AspNetCore.Mvc.Area("Governors")]
     public class GovernorSearchController : EduBaseController
     {
@@ -45,7 +45,8 @@ namespace Edubase.Web.UI.Areas.Governors.Controllers
         }
 
 
-        [HttpGet]
+        [HttpGet("")]
+        [HttpGet("Index", Order = 1)]
         public async Task<ActionResult> Index(GovernorSearchViewModel model) => await SearchGovernors(model);
 
         [HttpGet, Route("results-js")]

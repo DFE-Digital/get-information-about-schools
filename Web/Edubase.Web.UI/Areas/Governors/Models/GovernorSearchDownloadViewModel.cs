@@ -8,7 +8,7 @@ namespace Edubase.Web.UI.Areas.Governors.Models
     public class GovernorSearchDownloadViewModel : GovernorSearchViewModel, IDownloadGenerationProgressModel
     {
         public eFileFormat? FileFormat { get; set; }
-        public ProgressDto Progress { get { throw new Exception("Progress object not available"); } }
+        ProgressDto IDownloadGenerationProgressModel.Progress { get { throw new Exception("Progress object not available"); } }
         public int? Step { get; set; } = 0;
         public int? TotalSteps { get; set; } = 0;
         public string DownloadName => "governor";
