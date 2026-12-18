@@ -45,8 +45,7 @@ namespace Edubase.Web.UI.Areas.Governors.Controllers
         }
 
 
-        [HttpGet("")]
-        [HttpGet("Index", Order = 1)]
+        [HttpGet("{action=index}")]
         public async Task<ActionResult> Index(GovernorSearchViewModel model) => await SearchGovernors(model);
 
         [HttpGet, Route("results-js")]

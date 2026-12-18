@@ -37,8 +37,7 @@ namespace Edubase.Web.UI.Areas.Groups.Controllers
             _groupDownloadService = groupDownloadService;
         }
 
-        [HttpGet("")]
-        [HttpGet("Index", Order = 1)]
+        [HttpGet("{action=index}")]
         public async Task<ActionResult> Index(GroupSearchViewModel model) => await SearchGroups(model);
 
         [HttpGet, Route("results-js")]

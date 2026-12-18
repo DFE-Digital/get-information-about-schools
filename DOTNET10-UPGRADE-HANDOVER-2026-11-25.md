@@ -2,6 +2,25 @@
 
 Prepared: 25 November 2026. Validation evidence below is from 24 November, not a fresh test run.
 
+## Orphaned-code removal: BaseViewModel.cs / Permission.cs (18 December 2026)
+
+Investigated why `Models/BaseViewModel.cs` (Web.UI) and `Security/Permissions/Permission.cs` (Services) were still `<Compile Remove>`-excluded after the earlier SDK-style conversion, and whether they were still needed.
+
+- Both files had zero references, subclasses or callers anywhere in the solution (confirmed via `rg`). History shows they were already unused well before this migration; the compile exclusions were a byproduct of the Task 03 SDK-style conversion re-pinning the pre-conversion compiled set, not a build or compatibility requirement.
+- **Deleted both files** and removed the now-pointless `<Compile Remove>` entries from `Edubase.Web.UI.csproj` and `Edubase.Services.csproj`.
+- Full solution build succeeded. Full native unit-test run across all four test projects: **1408 passed, 0 failed, 0 skipped**.
+- This resolves that item from the remaining-work list below. See the [Task 04 progress entry](.github/upgrades/scenarios/dotnet-version-upgrade/tasks/04-net10-application-migration/progress-details.md#orphaned-code-removal-baseviewmodelcs--permissioncs-2026-12-18) for full evidence. Task 04 remains open (Application Insights/admin log-viewer retirement, live distributed-cache/session verification, real SQL-backed journey verification and legacy `Web.config` cleanup are still outstanding); Task 05 remains correctly blocked. No deployment or pipeline work was performed.
+
+## Development-stage progress check (18 December 2026)
+
+A status review found three commits since the last documented update were not yet reflected here: `Migrated authentication` (8 December), `Various bug fixes` (17 December) and `Various bug fixes for downloads and bulk updates` (18 December). This section re-baselines development progress against current code — **deployment/CI pipeline work is explicitly out of scope and remains Task 05's**.
+
+- The 8 December authentication commit closes out the SAML/authentication slice described in "Latest authentication implementation (7 December 2026)" below — it is now committed, not pending.
+- The requested route/cleanup fixes are now complete: `GroupSearchController` and `GovernorSearchController` use one optional-default `{action=index}` route each, and unreachable `net48` references/packages plus `CopyRoslynFiles` were removed from the net10-only Web.UI project.
+- Fresh post-fix validation: Web.UI build succeeded, Web.UI unit-test project build succeeded, and the full Web.UI suite passed **1050/1050** with no failures or skips. Services/Texuna/Common had previously passed **497/497** combined.
+- **Development work is still not complete.** Remaining items are the unrelated Task 04 gates: ~~`BaseViewModel.cs`/`Permission.cs` compile exclusions~~ (resolved 18 December — see entry above), Application Insights export and admin log-viewer retirement, live distributed-cache/session verification, real SQL-backed homepage/journey verification, and legacy `Web.config` binding-redirect cleanup.
+- See the full evidence in [Task 04's 18 December progress entry](.github/upgrades/scenarios/dotnet-version-upgrade/tasks/04-net10-application-migration/progress-details.md#unit-test-regression-and-dead-project-code-cleanup-2026-12-18). Task 04 remains open; Task 05 remains correctly blocked. This fix session changed code and progress documentation only; no deployment or pipeline work was performed.
+
 ## Latest authentication implementation (7 December 2026)
 
 - Subsequent actual simulator exception confirmed incoming RSA-SHA1. User approved accepting it only in Development Simulator mode, restoring legacy compatibility; SecureAccess incoming minimum and all outgoing signatures remain SHA-256. Signature verification/correlation remain enforced and Simulator remains forbidden outside Development. Added real HTTPS valid/tampered SHA-1 regressions: **999 full Web.UI tests passed**, native UI build succeeded. README/mapping updated; actual hosted sign-in retry still required. This supersedes simulator SHA-256-only statements below; Task 04 open, Task 05 blocked, local settings/tracker untouched.

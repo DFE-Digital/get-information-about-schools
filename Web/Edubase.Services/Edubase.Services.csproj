@@ -57,7 +57,4 @@
     <PackageReference Include="Polly.Core" Version="8.4.1" />
     <PackageReference Include="System.ComponentModel.Annotations" Version="5.0.0" />
   </ItemGroup>
-  <ItemGroup Label="Compile items now included by globbing that were not in the original project file">
-    <Compile Remove="Security\Permissions\Permission.cs" />
-  </ItemGroup>
 </Project>
