@@ -1,44 +1,48 @@
-using Edubase.AcceptanceTests.Establishments;
 using Edubase.AcceptanceTests.GiasFrontEnd;
+using Edubase.AcceptanceTests.GiasFrontEnd.Pages;
 using Edubase.AcceptanceTests.Users;
 using Xunit;
-using static System.Net.WebRequestMethods;
+using static Microsoft.Playwright.Assertions;
 
 namespace Edubase.AcceptanceTests.UserPreferences
 {
     [Binding]
-    internal class UserPreferencesStepDefinitions
+    [Scope(Feature = "User Preferences")]
+    internal sealed class UserPreferencesStepDefinitions
     {
+        private static readonly int[] educationPhaseIds = { 3 };
+
         private readonly IUsers users;
-        private readonly IGiasFrontEnd giasFrontEnd;
-        private readonly IEstablishmentSearchResultsScreen establishmentSearchResultsScreen;
+        private readonly IGiasFrontEnd frontEnd;
         private readonly IUserPreferencesInPersistentStorage userPreferencesInPersistentStorage;
         private readonly IUserPreferencesInMigrationSource userPreferencesInMigrationSource;
         private readonly IUserPreferencesInMigrationTarget userPreferencesInMigrationTarget;
         private readonly IAcceptanceTestLogger acceptanceTestLogger;
-        private EstablishmentSearchFilter establishmentSearchFilter;
-        private User user;
-        private string savedSearchToken;
-        private EstablishmentSearchResults? searchResults;
-        private string selectedSaveFilterSet;
+        private User? user;
+        private GiasEstablishmentSearchResultsPage? searchResultsPage;
+        private string filterToken = "";
+        private string savedSearchToken = "";
+        private IReadOnlyList<int>? filteredUrns;
+        private IReadOnlyList<int>? appliedUrns;
 
         public UserPreferencesStepDefinitions(
             IUsers users,
-            IGiasFrontEnd giasFrontEnd,
-            IEstablishmentSearchResultsScreen establishmentSearchResultsScreen,
+            IGiasFrontEnd frontEnd,
             IUserPreferencesInPersistentStorage userPreferencesInPersistentStorage,
             IUserPreferencesInMigrationSource userPreferencesInMigrationSource,
             IUserPreferencesInMigrationTarget userPreferencesInMigrationTarget,
             IAcceptanceTestLogger acceptanceTestLogger)
         {
             this.users = users;
-            this.giasFrontEnd = giasFrontEnd;
-            this.establishmentSearchResultsScreen = establishmentSearchResultsScreen;
+            this.frontEnd = frontEnd;
             this.userPreferencesInPersistentStorage = userPreferencesInPersistentStorage;
             this.userPreferencesInMigrationSource = userPreferencesInMigrationSource;
             this.userPreferencesInMigrationTarget = userPreferencesInMigrationTarget;
             this.acceptanceTestLogger = acceptanceTestLogger;
         }
+
+        private GiasEstablishmentSearchResultsPage SearchResultsPage => searchResultsPage
+            ?? throw new InvalidOperationException("Filter the establishment search results before interacting with them.");
 
         [Given("the required data extracted from table storage")]
         public void GivenTheRequiredDataExtractedFromTableStorage()
@@ -99,7 +103,7 @@ namespace Edubase.AcceptanceTests.UserPreferences
                 acceptanceTestLogger.LogInformation(
                     $"Token differs for user '{difference.RowKey}': source='{difference.SourceToken ?? "<null>"}', " +
                     $"target='{difference.TargetToken ?? "<null>"}'.");
-        }
+            }
 
             Assert.Empty(missingSourceUserIds);
             Assert.True(sourceUserPreferences.Count <= targetUserPreferences.Count);
@@ -110,22 +114,26 @@ namespace Edubase.AcceptanceTests.UserPreferences
         {
             user = await users.GetBackOfficeUser();
 
-            await giasFrontEnd.SignIn(user);
+            await frontEnd.SignIn(user);
         }
 
         [When("I filter records on the establishment search results screen")]
         public async Task WhenIFilterRecordsOnTheEstablishmentSearchResultsScreen()
         {
-            establishmentSearchFilter = new EstablishmentSearchFilter { };
+            var searchPage = await frontEnd.OpenEstablishmentSearchPage();
 
-            searchResults = await establishmentSearchResultsScreen.GetSearchResults(establishmentSearchFilter);
+            searchResultsPage = await searchPage.SearchAllEstablishments();
+            filterToken = await searchResultsPage.FilterByEducationPhases(educationPhaseIds);
+            filteredUrns = await searchResultsPage.ReadEstablishmentUrns();
         }
 
         [Then("I can save the filter set to create a saved filter")]
         public async Task ThenICanSaveTheFilterSetToCreateASavedFilter()
         {
-            savedSearchToken = await establishmentSearchResultsScreen.SaveFilterSet(establishmentSearchFilter);
+            await SearchResultsPage.SaveFilterSet(filterToken);
+            savedSearchToken = filterToken;
 
+            Assert.NotNull(user);
             var persistedSearchToken = await userPreferencesInPersistentStorage.GetSavedSearchTokenForUser(user);
 
             Assert.Equal(savedSearchToken, persistedSearchToken);
@@ -142,40 +150,55 @@ namespace Edubase.AcceptanceTests.UserPreferences
         [When("I select My saved filter set on the establishment search results screen")]
         public async Task WhenISelectMySavedFilterSetOnTheEstablishmentSearchResultsScreen()
         {
-            selectedSaveFilterSet = savedSearchToken;
+            await SearchResultsPage.ApplySavedFilterSet(savedSearchToken);
+            appliedUrns = await SearchResultsPage.ReadEstablishmentUrns();
         }
 
         [Then("the saved filters are applied to the list of establishments")]
         public async Task ThenTheSavedFiltersAreAppliedToTheListOfEstablishments()
         {
-            var actualSearchResults = await establishmentSearchResultsScreen.GetSearchResults(selectedSaveFilterSet);
+            Assert.NotNull(filteredUrns);
+            Assert.NotEmpty(filteredUrns);
+            Assert.NotNull(appliedUrns);
 
-            var expectedUrns = searchResults!.Establishments
-                .Select(establishment => establishment.Urn)
-                .OrderBy(urn => urn);
+            await Expect(SearchResultsPage.SavedFilterOption).ToBeCheckedAsync();
+            await Expect(SearchResultsPage.TokenField).ToHaveValueAsync(savedSearchToken);
+            await SearchResultsPage.ExpectEducationPhasesSelected(educationPhaseIds);
 
-            var actualUrns = actualSearchResults!.Establishments
-                .Select(establishment => establishment.Urn)
-                .OrderBy(urn => urn);
-
-            Assert.Equal(expectedUrns, actualUrns);
+            Assert.Equal(filteredUrns.OrderBy(urn => urn), appliedUrns.OrderBy(urn => urn));
         }
 
         [When("I select the option My saved filter set")]
-        public void WhenISelectTheOptionMySavedFilterSet()
+        public async Task WhenISelectTheOptionMySavedFilterSet()
         {
-            selectedSaveFilterSet = savedSearchToken;
+            await WhenISelectMySavedFilterSetOnTheEstablishmentSearchResultsScreen();
         }
 
         [Then("I can delete my saved filter")]
         public async Task ThenICanDeleteMySavedFilter()
         {
-            await establishmentSearchResultsScreen.DeleteSavedFilter(selectedSaveFilterSet);
+            await SearchResultsPage.DeleteSavedFilterSet(savedSearchToken);
 
+            Assert.NotNull(user);
             var persistedSearchToken = await userPreferencesInPersistentStorage.GetSavedSearchTokenForUser(user);
 
             Assert.Null(persistedSearchToken);
         }
 
+        [AfterScenario]
+        public async Task CloseSession()
+        {
+            try
+            {
+                await frontEnd.DisposeAsync();
+            }
+            finally
+            {
+                if (user != null)
+                {
+                    await users.RemoveUser(user);
+                }
+            }
+        }
     }
 }

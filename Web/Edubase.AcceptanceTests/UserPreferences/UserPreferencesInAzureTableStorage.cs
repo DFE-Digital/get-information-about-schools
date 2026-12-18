@@ -1,5 +1,4 @@
 using Azure.Data.Tables;
-using Edubase.AcceptanceTests.DependencyInjection;
 using Edubase.AcceptanceTests.Users;
 
 namespace Edubase.AcceptanceTests.UserPreferences
@@ -31,7 +30,7 @@ namespace Edubase.AcceptanceTests.UserPreferences
         {
             ArgumentNullException.ThrowIfNull(user);
 
-            var userId = user.AttributeStatementValue;
+            var userId = user.SaUserId;
 
             if (string.IsNullOrWhiteSpace(userId))
             {

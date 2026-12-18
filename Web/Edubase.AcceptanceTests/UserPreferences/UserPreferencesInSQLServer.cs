@@ -30,7 +30,7 @@ namespace Edubase.AcceptanceTests.UserPreferences
         {
             ArgumentNullException.ThrowIfNull(user);
 
-            var userId = user.AttributeStatementValue;
+            var userId = user.SaUserId;
 
             if (string.IsNullOrWhiteSpace(userId))
             {
