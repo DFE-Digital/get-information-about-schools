@@ -1,5 +1,12 @@
 # Task 04 migration status review
 
+## Azure pipeline missing appsettings.Development.json fix (2026-12-18)
+
+- Azure builds do not receive `Web/Edubase.Web.UI/appsettings.Development.json` because the file is intentionally ignored and local-only; this is the documented user decision and prevents development secrets from entering source control.
+- `Edubase.Web.UI.csproj` nevertheless had an explicit `<Content Include="appsettings.Development.json">` item, making the optional local file a required build input and causing `MSB3030` in the clean Azure checkout.
+- Removed that explicit content item. The tracked, secret-free `appsettings.json` remains copied to output; local `appsettings.Development.json` can still be used by the host when present, without being required by CI.
+- `run_build` for `Web/Edubase.Web.UI/Edubase.Web.UI.csproj`: **Build successful**.
+
 ## Azure pipeline CA0055 fix (2026-12-18)
 
 - Azure `VSBuild` was passing `/p:RunCodeAnalysis=true` to the entire solution build. The legacy FxCop target then attempted to analyse the .NET 10 output `Web/Edubase.Common/bin/Release/net10.0/Edubase.Common.dll` and failed with `CA0055: Could not identify platform`.

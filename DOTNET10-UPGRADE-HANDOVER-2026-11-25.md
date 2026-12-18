@@ -2,6 +2,10 @@
 
 Prepared: 25 November 2026. Validation evidence below is from 24 November, not a fresh test run.
 
+## Azure pipeline missing appsettings.Development.json fix (18 December 2026)
+
+`appsettings.Development.json` is intentionally ignored and local-only, so it is absent from clean Azure checkouts. The Web.UI project explicitly required it as content, causing `MSB3030`. Removed that project item; the tracked secret-free `appsettings.json` remains published, while local development overrides continue to work when the optional file exists. Web.UI builds successfully.
+
 ## Azure pipeline CA0055 fix (18 December 2026)
 
 The Azure `VSBuild` task was forcing legacy FxCop analysis with `/p:RunCodeAnalysis=true`. FxCop could not identify the platform of the .NET 10 `Edubase.Common.dll` output and failed with `CA0055`. The build template now passes `/p:RunCodeAnalysis=false` for the solution packaging build. Compilation, packaging, tests and modern .NET analyzers remain enabled; deployment stages were not changed.
