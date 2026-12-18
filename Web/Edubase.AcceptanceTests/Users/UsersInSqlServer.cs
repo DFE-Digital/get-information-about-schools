@@ -8,7 +8,7 @@ namespace Edubase.AcceptanceTests.Users
     {
         private readonly AcceptanceTestsDbContext dbContext;
         private readonly IAcceptanceTestLogger logger;
-        private static readonly ConcurrentDictionary<decimal, byte> backOfficeUsersInUse = new();
+        private static readonly ConcurrentDictionary<decimal, byte> usersInUse = new();
 
         internal UsersInSqlServer(AcceptanceTestsDbContext dbContext, IAcceptanceTestLogger logger)
         {
@@ -21,32 +21,53 @@ namespace Edubase.AcceptanceTests.Users
             var backOfficeUsers =
                 from user in dbContext.SystemUsers
                 join userGroup in dbContext.UserGroups on user.UserGroupCode equals userGroup.code
-                where userGroup.role == "ROLE_BACKOFFICE" &&
-                      user.enabled == 1 && user.wsEnabled == 1
+                where userGroup.role == "ROLE_BACKOFFICE"
                 select user;
 
-            foreach (var systemUser in backOfficeUsers)
-            {
-                if (backOfficeUsersInUse.TryAdd(systemUser.saUserId, 0))
-                {
-                    logger.LogInformation($"Reserved back-office user {systemUser.saUserId} for testing purposes.");
+            return await GetAvailableUser(backOfficeUsers, "back-office", "GIAS Backoffice - TESTER ONLY");
+        }
 
-                    return await CreateUserFromSystemUser(systemUser, "GIAS Backoffice - TESTER ONLY");
+        public async Task<User> GetIEBTUser()
+        {
+            var independentSchoolsUsers = dbContext.SystemUsers.Where(user => user.UserGroupCode == "IEBT");
+
+            return await GetAvailableUser(independentSchoolsUsers, "IEBT", "GIAS Independent Schools - TESTER ONLY");
+        }
+
+        public async Task<User> GetAcademiesOperationsAndStrategyUser()
+        {
+            // Match the Academies Operations and Strategy account configured in the sign-in simulator.
+            var academiesUsers = dbContext.SystemUsers.Where(user => user.UserGroupCode == "AP" && user.saUserId == 3601313);
+
+            return await GetAvailableUser(academiesUsers, "Academies Operations and Strategy", "GIAS Prism - Academies Operations and Strategy - TESTER ONLY");
+        }
+
+        private async Task<User> GetAvailableUser(IQueryable<DboSystemUser> candidates, string description, string comment)
+        {
+            var availableUsers = candidates.Where(user => user.enabled == 1 && user.wsEnabled == 1);
+
+            foreach (var systemUser in availableUsers)
+            {
+                if (usersInUse.TryAdd(systemUser.saUserId, 0))
+                {
+                    logger.LogInformation($"Reserved {description} user {systemUser.saUserId} for testing purposes.");
+
+                    return await CreateUserFromSystemUser(systemUser, comment);
                 }
             }
 
-            throw new UserNotFoundException("Could not find an unused backoffice user in the database for testing purposes");
+            throw new UserNotFoundException($"Could not find an unused {description} user in the database for testing purposes");
         }
 
         public async Task RemoveUser(User user)
         {
             var userId = decimal.Parse(
-                user.AttributeStatementValue,
+                user.SaUserId,
                 CultureInfo.InvariantCulture);
 
-            if (!backOfficeUsersInUse.TryRemove(userId, out _))
+            if (!usersInUse.TryRemove(userId, out _))
             {
-                throw new InvalidOperationException($"Back-office user {userId} was not reserved.");
+                throw new InvalidOperationException($"User {userId} was not reserved.");
             }
         }
 
@@ -54,8 +75,8 @@ namespace Edubase.AcceptanceTests.Users
         {
             return new User
             {
-                NameId = systemUser.username,
-                AttributeStatementValue = systemUser.saUserId.ToString(),
+                UserName = systemUser.username,
+                SaUserId = systemUser.saUserId.ToString(),
                 Comment = comment
             };
         }
