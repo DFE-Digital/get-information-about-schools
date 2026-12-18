@@ -16,6 +16,7 @@ public class BulkUpdateViewModelValidator : AbstractValidator<BulkUpdateViewMode
             .WithMessage("Select a valid date");
 
         RuleFor(x => x.BulkFile)
+            .Cascade(CascadeMode.Stop)
             .NotNull().WithMessage("Please upload a file.")
             .Must(file => file.Length > 0).WithMessage("Uploaded file is empty.")
             .Must(file =>

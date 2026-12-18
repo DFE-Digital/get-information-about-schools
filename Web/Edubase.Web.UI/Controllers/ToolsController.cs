@@ -512,11 +512,11 @@ namespace Edubase.Web.UI.Controllers
                 }));
             }
 
-            return Json(new
+            return Json(JsonConvert.SerializeObject(new
             {
                 status = model.IsComplete,
                 redirect = $"/independent-schools/download/{id}"
-            });
+            }));
         }
 
         [HttpGet, MvcAuthorizeRoles(AuthorizedRoles.CanAccessTools),

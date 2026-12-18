@@ -99,11 +99,11 @@ namespace Edubase.Web.UI.Areas.Establishments.Controllers
         {
             var model = await _establishmentWriteService.BulkUpdateAsync_GetProgressAsync(id, User);
 
-            return Json(new
+            return Json(Newtonsoft.Json.JsonConvert.SerializeObject(new
             {
                 status = model.IsCompleted(),
                 redirect = $"/Establishments/BulkUpdate/result/{id}/{state}"
-            });
+            }));
         }
     }
 }

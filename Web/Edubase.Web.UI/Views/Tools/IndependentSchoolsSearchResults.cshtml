@@ -88,7 +88,7 @@
                         "_Selector", (
                             "Local authority",
                             "d",
-                            Model.LocalAuthorities.OrderBy(x => x.Name).ToList(),
+                            Model.LocalAuthorities.OrderBy(x => x.Name).AsEnumerable(),
                             Model.SelectedLocalAuthorityIds,
                             "has-save-set",
                             false

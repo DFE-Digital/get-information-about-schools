@@ -388,7 +388,7 @@ namespace Edubase.Web.UI.Controllers
 
         [HttpGet, Route("DownloadAjax/{id}", Name = "ChangeHistoryDownloadAjax")]
         [HttpPost("ChangeHistory/Search/DownloadAjax")]
-        public async Task<IActionResult> SearchChangeHistoryDownloadAjax(Guid id, [FromBody] ChangeHistoryViewModel vm)
+        public async Task<IActionResult> SearchChangeHistoryDownloadAjax(Guid id, ChangeHistoryViewModel vm)
         {
             var progress = await _svc.GetDownloadGenerationProgressAsync(id, User);
 
@@ -400,7 +400,7 @@ namespace Edubase.Web.UI.Controllers
                     : $"/ChangeHistory/Download/{id}"
             };
 
-            return Json(result);
+            return Json(JsonConvert.SerializeObject(result));
         }
 
 

@@ -167,6 +167,30 @@ namespace Edubase.Web.UI.Controllers
             }
         }
 
+        [HttpGet("GenerateAjax/{id}", Name = "GenerateAjax")]
+        public async Task<IActionResult> GenerateAjax(Guid id, bool isExtract = false)
+        {
+            ProgressDto progress;
+            try
+            {
+                progress = isExtract
+                    ? await _downloadsService.GetProgressOfScheduledExtractGenerationAsync(id, User)
+                    : await _downloadsService.GetProgressOfGeneratedExtractAsync(id, User);
+            }
+            catch (Exception)
+            {
+                // Let the Generated page handle and display the failure
+                progress = new ProgressDto { Error = "Download process not found for associated id" };
+            }
+
+            // polling.js expects a JSON string it can JSON.parse
+            return Json(JsonConvert.SerializeObject(new
+            {
+                status = progress.IsComplete || progress.HasErrored,
+                redirect = $"/Downloads/Generated/{id}"
+            }));
+        }
+
         [Route("Generated/{id}", Name = "DownloadGenerated")]
         public async Task<ActionResult> DownloadGenerated(string id, bool isExtract = false)
         {
