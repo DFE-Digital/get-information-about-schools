@@ -2,6 +2,7 @@ using Edubase.Common;
 using Edubase.Services.Establishments;
 using Edubase.Services.Establishments.Models;
 using Edubase.Web.UI.Areas.Establishments.Models;
+using Edubase.Web.UI.Areas.Establishments.Models.Validators;
 using Edubase.Web.UI.Helpers;
 using System;
 using System.IO;
@@ -32,6 +33,8 @@ namespace Edubase.Web.UI.Areas.Establishments.Controllers
         public async Task<ActionResult> ProcessBulkUpdate(BulkUpdateViewModel viewModel)
         {
             viewModel.CanOverrideCRProcess = User.IsInRole(AuthorizedRoles.IsAdmin);
+
+            new BulkUpdateViewModelValidator().Validate(viewModel).AddToModelState(ModelState, string.Empty);
 
             if (ModelState.IsValid)
             {

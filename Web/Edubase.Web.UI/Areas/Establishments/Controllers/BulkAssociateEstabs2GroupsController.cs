@@ -2,6 +2,7 @@ using Edubase.Common.IO;
 using Edubase.Services.Domain;
 using Edubase.Services.Establishments;
 using Edubase.Web.UI.Areas.Establishments.Models;
+using Edubase.Web.UI.Areas.Establishments.Models.Validators;
 using Edubase.Web.UI.Controllers;
 using Edubase.Web.UI.Helpers;
 using MoreLinq;
@@ -35,6 +36,8 @@ namespace Edubase.Web.UI.Areas.Establishments.Controllers
         [Route(BaseUri, Name = "BulkAssociateEstabs2GroupsPost"), HttpPost, ValidateAntiForgeryToken]
         public async Task<ActionResult> ProcessBulkAssociateEstabs2GroupsAsync(BulkAssociateEstabs2GroupsViewModel viewModel)
         {
+            new BulkAssociateEstabs2GroupsViewModelValidator().Validate(viewModel).AddToModelState(ModelState, string.Empty);
+
             if (ModelState.IsValid)
             {
                 var fileName = FileHelper.GetTempFileName(Path.GetExtension(viewModel.BulkFile.FileName));

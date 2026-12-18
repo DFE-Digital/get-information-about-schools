@@ -3,6 +3,8 @@ using Edubase.Services.Core;
 using Edubase.Services.Domain;
 using Edubase.Services.Establishments.Models;
 using Edubase.Web.UI.Helpers.ModelBinding;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
+using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
@@ -64,9 +66,10 @@ namespace Edubase.Web.UI.Models.Tools
         public string SelectedLocalAuthoritySetId { get; set; }
         public IEnumerable<LASetViewModel> LocalAuthoritySets { get; set; }
 
+        [BindNever, ValidateNever]
         public IEnumerable<SelectListItem> LocalAuthoritySetSelectList 
             => LocalAuthoritySets.Select(x => new SelectListItem { Text = x.Name, Value = x.Id.ToString(), Selected = SelectedLocalAuthoritySetId == x.Id });
-        
+
         public IndSchoolsSearchViewModel SetResults(PaginatedResult<EstablishmentSearchResultModel> results)
         {
             Results = results;

@@ -144,12 +144,24 @@ namespace Edubase.Web.UI.Controllers
         }
 
         [Route("GenerateAjax/{id}", Name = "GenerateAjax")]
-        public async Task<ActionResult> GenerateAjax(Guid id)
+        public async Task<ActionResult> GenerateAjax(Guid id, bool isExtract = false)
         {
-            var model = await _downloadsService.GetProgressOfGeneratedExtractAsync(id, User);
+            ProgressDto model;
+            try
+            {
+                model = isExtract
+                    ? await _downloadsService.GetProgressOfScheduledExtractGenerationAsync(id, User)
+                    : await _downloadsService.GetProgressOfGeneratedExtractAsync(id, User);
+            }
+            catch (Exception)
+            {
+                // Let the Generated page handle and display the failure
+                model = new ProgressDto { Error = "Download process not found for associated id" };
+            }
+
             return new JsonCamelCaseResult(new
             {
-                status = model.IsComplete,
+                status = model.IsComplete || model.HasErrored,
                 redirect = string.Concat("/Downloads/Generated/", id)
             }, JsonRequestBehavior.AllowGet);
 

@@ -1,6 +1,7 @@
 using Edubase.Common.IO;
 using Edubase.Services.Governors;
 using Edubase.Web.UI.Areas.Governors.Models;
+using Edubase.Web.UI.Areas.Governors.Models.Validators;
 using Edubase.Web.UI.Helpers;
 using System.IO;
 using System.Linq;
@@ -10,7 +11,7 @@ using Edubase.Web.UI.Filters;
 
 namespace Edubase.Web.UI.Areas.Governors.Controllers
 {
-    [Route("Governors/BulkUpdate/{action=index}"), MvcAuthorizeRoles(AuthorizedRoles.CanBulkUpdateGovernors)]
+    [Route("Governors/BulkUpdate"), MvcAuthorizeRoles(AuthorizedRoles.CanBulkUpdateGovernors)]
     [Microsoft.AspNetCore.Mvc.Area("Governors")]
     public class GovernorsBulkUpdateController : Controller
     {
@@ -23,12 +24,11 @@ namespace Edubase.Web.UI.Areas.Governors.Controllers
             _governorsReadService = governorsReadService;
         }
 
-        [HttpGet]
+        [HttpGet, Route("", Name = "GovernorsBulkUpdate")]
+        [HttpGet("Index", Order = 1)]
         public IActionResult Index()
         {
-            var vm = TempData["ProcessBulkUpdate"] as GovernorsBulkUpdateViewModel ?? new GovernorsBulkUpdateViewModel();
-
-            return View("Index", vm);
+            return View("Index", new GovernorsBulkUpdateViewModel());
         }
 
         [HttpGet("DownloadTemplate")]
@@ -37,9 +37,11 @@ namespace Edubase.Web.UI.Areas.Governors.Controllers
             return Redirect(await _governorsReadService.GetGovernorBulkUpdateTemplateUri(User));
         }
 
-        [HttpPost, Route("ProcessBulkUpdate"), ValidateAntiForgeryToken]
+        [HttpPost, Route("ProcessBulkUpdate", Name = "GovernorsProcessBulkUpdate"), ValidateAntiForgeryToken]
         public async Task<ActionResult> ProcessBulkUpdate(GovernorsBulkUpdateViewModel viewModel)
         {
+            new GovernorsBulkUpdateViewModelValidator().Validate(viewModel).AddToModelState(ModelState, string.Empty);
+
             if (ModelState.IsValid)
             {
                 var tempFilename = Path.GetTempFileName();
@@ -81,8 +83,7 @@ namespace Edubase.Web.UI.Areas.Governors.Controllers
                 viewModel.BadFileType = true;
             }
 
-            TempData["ProcessBulkUpdate"] = viewModel;
-            return RedirectToAction("Index");
+            return View("Index", viewModel);
         }
     }
 }

@@ -2,6 +2,8 @@ using Edubase.Services.Exceptions;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
+using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using System;
@@ -49,11 +51,31 @@ namespace Edubase.Web.UI.Filters
                 TechnicalDetails = _enableFriendlyErrorPage ? null : context.Exception.ToString()
             };
 
+            if (IsBrowserPageRequest(context.HttpContext.Request))
+            {
+                context.HttpContext.Response.Clear();
+                context.Result = new ViewResult
+                {
+                    ViewName = "~/Views/Shared/Error.cshtml",
+                    StatusCode = StatusCodes.Status500InternalServerError,
+                    ViewData = new ViewDataDictionary(new EmptyModelMetadataProvider(), context.ModelState)
+                    {
+                        ["ErrorCode"] = error.ErrorCode
+                    }
+                };
+                context.ExceptionHandled = true;
+                return;
+            }
+
             context.Result = new ObjectResult(error)
             {
                 StatusCode = StatusCodes.Status500InternalServerError
             };
             context.ExceptionHandled = true;
         }
+
+        private static bool IsBrowserPageRequest(HttpRequest request) =>
+            !string.Equals(request.Headers["X-Requested-With"], "XMLHttpRequest", StringComparison.OrdinalIgnoreCase)
+            && request.Headers.Accept.ToString().Contains("text/html", StringComparison.OrdinalIgnoreCase);
     }
 }

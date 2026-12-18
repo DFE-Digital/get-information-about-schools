@@ -19,7 +19,9 @@ class GiasPolling {
           window.location.reload();
         },
         success: function (data) {
-          data = JSON.parse(data);
+          if (typeof data === 'string') {
+            data = JSON.parse(data);
+          }
           if (data.status === false) {
             window.setTimeout(checkStatus, 2000);
           } else {
