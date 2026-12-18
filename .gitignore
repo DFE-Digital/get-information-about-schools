@@ -225,3 +225,5 @@ Web/packages
 # Reqnroll generated code
 *.feature.cs
 /Web/.local-signin/
+/.github/copilot-instructions.md
+

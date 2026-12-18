@@ -29,34 +29,36 @@ namespace Edubase.AcceptanceTests.SigninAuthorities
         private async Task<(string SamlResponse, string RelayState)> GetSamlResponse(User user, Uri authorityLocation, Uri assertionConsumerServiceUrl)
         {
             // Step 2: GET to Sign-In Simulator
-            var signInSimDocument = await simulatorApi.GetHtmlAsync(authorityLocation.AbsoluteUri);
-            var assertionModelId = signInSimDocument.QuerySelector("#AssertionModel_InResponseTo").GetAttribute("value");
-            var relayState = signInSimDocument.QuerySelector("#AssertionModel_RelayState").GetAttribute("value");
+            var azureSimulatorDocument = await simulatorApi.GetHtmlAsync(authorityLocation.AbsoluteUri);
+            var azureSimulatorInResponseTo = azureSimulatorDocument.QuerySelector("#AssertionModel_InResponseTo").GetAttribute("value");
+            var azureSimulatorRelayState = azureSimulatorDocument.QuerySelector("#AssertionModel_RelayState").GetAttribute("value");
 
-            // Step 3: POST form to simulator
-            var signInFormData = new List<KeyValuePair<string, string>>
+            // These form keys belong to the external simulator, not a GIAS Razor view.
+            var azureSimulatorFormData = new List<KeyValuePair<string, string>>
             {
                 new("CustomDescription", GetCustomDescription(environment)),
-                new("AssertionModel.InResponseTo", assertionModelId),
+                new("AssertionModel.InResponseTo", azureSimulatorInResponseTo),
                 new("AssertionModel.AssertionConsumerServiceUrl", assertionConsumerServiceUrl.AbsoluteUri),
                 new("AssertionModel.Audience", "http://edubase.gov"),
                 new("AssertionModel.ResponseBinding", "HttpPost"),
-                new("AssertionModel.RelayState", relayState),
-                new("AssertionModel.NameId", user.NameId),
+                new("AssertionModel.RelayState", azureSimulatorRelayState),
+                new("AssertionModel.UserName", user.UserName),
                 new("AssertionModel.SessionIndex", "42"),
                 new("AssertionModel.AttributeStatements.Index", "0"),
                 new("AssertionModel.AttributeStatements[0].Type", "http://www.edubase.gov.uk/SAUserId"),
-                new("AssertionModel.AttributeStatements[0].Value", user.AttributeStatementValue),
+                new("AssertionModel.AttributeStatements[0].Value", user.SaUserId),
                 new("AssertionModel.AttributeStatements.Index", "1"),
                 new("AssertionModel.AttributeStatements[1].Type", "urn:oid:2.5.4.45"),
-                new("AssertionModel.AttributeStatements[1].Value", user.AttributeStatementValue)
+                new("AssertionModel.AttributeStatements[1].Value", user.SaUserId)
             };
 
-            string signInSimulatorUri = GetSimulatorUrl(environment);
-            var signInDocument = await simulatorApi.PostFormAsync(signInSimulatorUri, signInFormData);
-            var samlResponse = signInDocument.QuerySelector("input[name='SAMLResponse']").GetAttribute("value");
+            string azureSimulatorUri = GetSimulatorUrl(environment);
 
-            return (samlResponse!, relayState!);
+            var azureSimulatorResponseDocument = await simulatorApi.PostFormAsync(azureSimulatorUri, azureSimulatorFormData);
+
+            var samlResponse = azureSimulatorResponseDocument.QuerySelector("input[name='SAMLResponse']").GetAttribute("value");
+
+            return (samlResponse!, azureSimulatorRelayState!);
         }
 
         private async Task<(Uri AuthorityLocation, IEnumerable<string> Cookies)> StartSignIn()
@@ -65,12 +67,33 @@ namespace Edubase.AcceptanceTests.SigninAuthorities
 
             // Step 1: Initial GET to login page
             using var signInButton = new HttpRequestMessage(HttpMethod.Get, new Uri(httpClient.BaseAddress!, WebRoutes.SignIn));
-            var signInButtonResponse = await httpClient.SendAsync(signInButton);
+            using var signInButtonResponse = await httpClient.SendAsync(signInButton);
 
             var signInCookies = signInButtonResponse.Headers.SingleOrDefault(h => h.Key == "Set-Cookie").Value;
             var redirectReturnUrlLocation = signInButtonResponse.Headers.Location;
 
-            return (redirectReturnUrlLocation!, signInCookies);
+            if (redirectReturnUrlLocation is null)
+            {
+                var finalResponseUri = signInButtonResponse.RequestMessage?.RequestUri;
+                var responseHeaders = signInButtonResponse.Headers
+                    .Where(header => header.Key.Equals("WWW-Authenticate", StringComparison.OrdinalIgnoreCase) ||
+                                     header.Key.Equals("Server", StringComparison.OrdinalIgnoreCase) ||
+                                     header.Key.Equals("Via", StringComparison.OrdinalIgnoreCase) ||
+                                     header.Key.Equals("X-Azure-Ref", StringComparison.OrdinalIgnoreCase) ||
+                                     header.Key.Equals("X-Azure-FDID", StringComparison.OrdinalIgnoreCase) ||
+                                     header.Key.Equals("X-Cache", StringComparison.OrdinalIgnoreCase))
+                    .Select(header => $"{header.Key}={string.Join(",", header.Value)}");
+                var responseHeaderDetails = string.Join("; ", responseHeaders);
+
+                throw new InvalidOperationException(
+                    $"Expected the sign-in endpoint to return a redirect Location, but it did not. " +
+                    $"Request URI: '{signInButton.RequestUri}', final response URI: '{finalResponseUri}', " +
+                    $"status: {(int) signInButtonResponse.StatusCode} {signInButtonResponse.StatusCode} " +
+                    $"({signInButtonResponse.ReasonPhrase})." +
+                    (string.IsNullOrEmpty(responseHeaderDetails) ? string.Empty : $" Response headers: {responseHeaderDetails}."));
+            }
+
+            return (redirectReturnUrlLocation, signInCookies);
         }
 
         private async Task CompleteSignIn(string samlResponse, string relayState, IEnumerable<string> signInCookies)
@@ -138,5 +161,14 @@ namespace Edubase.AcceptanceTests.SigninAuthorities
                 "test" => "https://dfe-sign-in-simulator.azurewebsites.net/e00bdaf5-4cee-47c2-b76c-41b00bb59d02",
                 _ => throw new ArgumentException($"Unexpected environment: {environmentName}", nameof(environmentName))
             };
+
+        public async Task SignOut(User user)
+        {
+            httpClient.DefaultRequestHeaders.Remove("Cookie");
+
+            // Step 1: Initial GET to login page
+            using var signInButton = new HttpRequestMessage(HttpMethod.Get, new Uri(httpClient.BaseAddress!, WebRoutes.SignIn));
+            using var signInButtonResponse = await httpClient.SendAsync(signInButton);
+        }
     }
 }

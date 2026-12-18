@@ -2,6 +2,9 @@ namespace Edubase.AcceptanceTests.Users
 {
     public interface IUsers
     {
-        User GetBackOfficeUser();
+        Task<User> GetBackOfficeUser();
+        Task<User> GetIEBTUser();
+        Task<User> GetAcademiesOperationsAndStrategyUser();
+        Task RemoveUser(User user);
     }
 }

@@ -1,9 +1,9 @@
-using System.Net;
-using Edubase.AcceptanceTests.Apis;
-using Edubase.AcceptanceTests.Establishments;
+using Edubase.AcceptanceTests.Configuration;
 using Edubase.AcceptanceTests.GiasFrontEnd;
-using Edubase.AcceptanceTests.SigninAuthorities;
+using Edubase.AcceptanceTests.Repositories;
+using Edubase.AcceptanceTests.UserPreferences;
 using Edubase.AcceptanceTests.Users;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Reqnroll.Microsoft.Extensions.DependencyInjection;
 
@@ -14,85 +14,63 @@ namespace Edubase.AcceptanceTests.DependencyInjection
         [ScenarioDependencies]
         public static IServiceCollection CreateServices()
         {
-            var settings = Settings.Load();
+            var settings = Settings.CreateFromXml("Configuration/acceptance.tests.config.alwaysignore");
 
             var services = new ServiceCollection();
 
+            services.AddAcceptanceTestLogging();
             services.AddSingleton(settings);
 
-            services.AddHardCodedUsers();
-            services.AddEstablishmentsFromFrontEnd();
-            services.AddGiasFrontEnd(settings.GiasFrontEndBaseAddress, settings.Environment, settings.UseLocalSignIn);
+            //services.AddHardCodedUsers();
+            services.AddSqlServer(settings);
+            services.AddUsersInSqlServer(settings);
+            services.AddGiasFrontEnd();
+            services.AddUserPreferencesInPersistentStorage(settings);
 
             return services;
         }
 
+        private static void AddAcceptanceTestLogging(this ServiceCollection services)
+        {
+            services.AddScoped<IAcceptanceTestLogger, ReqnrollLogger>();
+        }
+
         private static void AddHardCodedUsers(this ServiceCollection services)
         {
-            services.AddScoped<IUsers, UsersFromHardCodedValues>();
+            services.AddScoped<IUsers>(sp => new UsersFromHardCodedValues(sp.GetRequiredService<Settings>().Environment));
         }
 
-        private static void AddEstablishmentsFromFrontEnd(this ServiceCollection services)
+        private static void AddSqlServer(this ServiceCollection services, Settings settings)
         {
-            services.AddScoped<IEstablishments, EstablishmentsFromGiasFrontEnd>();
+            services.AddDbContext<AcceptanceTestsDbContext>(options => options.UseSqlServer(settings.ConnectionStrings.AzureSqlServer));
         }
 
-        private static void AddGiasFrontEnd(
-            this ServiceCollection services,
-            string baseAddress,
-            string environment,
-            bool useLocalSimulator)
+        private static void AddUsersInSqlServer(this ServiceCollection services, Settings settings)
         {
-            // Factory-pooled handlers share cookies across scenario scopes.
-            // Give each scenario its own handler and authenticated session.
-            services.AddScoped<HttpClientHandler>(_ =>
-                new HttpClientHandler
-                {
-                    AllowAutoRedirect = false,
-                    UseDefaultCredentials = true,
-                    CookieContainer = new CookieContainer()
-                });
+            services.AddScoped<IUsers, UsersInSqlServer>(sp =>
+                new UsersInSqlServer(sp.GetRequiredService<AcceptanceTestsDbContext>(), sp.GetRequiredService<IAcceptanceTestLogger>()));
+        }
 
-            services.AddScoped<HttpClient>(sp => new HttpClient(
-                sp.GetRequiredService<HttpClientHandler>(), disposeHandler: false)
+        private static void AddGiasFrontEnd(this ServiceCollection services)
+        {
+            services.AddScoped<IGiasFrontEnd, GiasFrontEndViaTheBrowser>();
+        }
+
+        private static void AddUserPreferencesInPersistentStorage(this ServiceCollection services, Settings settings)
+        {
+            services.AddScoped<IUserPreferencesInMigrationSource>(sp => new UserPreferencesInAzureTableStorage(settings.ConnectionStrings.AzureTableStorage));
+            services.AddScoped<IUserPreferencesInMigrationTarget, UserPreferencesInSqlServer>();
+
+            if (!settings.FeatureFlags.UserPreferencesMigrated)
             {
-                BaseAddress = new Uri(baseAddress)
-            });
-
-            services.AddHttpClient("AzureSignInSimulator")
-                .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
-                {
-                    AllowAutoRedirect = false
-                });
-
-            services.AddScoped<IApi>(sp =>
+                services.AddScoped<IUserPreferencesInPersistentStorage>(sp =>
+                    sp.GetRequiredService<IUserPreferencesInMigrationSource>());
+            }
+            else
             {
-                var factory = sp.GetRequiredService<IHttpClientFactory>();
-                var simulatorClient = factory.CreateClient("AzureSignInSimulator");
-
-                return new HttpApi(simulatorClient);
-            });
-
-            services.AddScoped<ISignInAuthority>(serviceProvider =>
-            {
-                if (useLocalSimulator)
-                {
-                    return new SigninSimulatorOnLocalMachine(
-                        serviceProvider.GetRequiredService<HttpClient>());
-                }
-
-                return new SigninSimulatorInAzure(
-                    serviceProvider.GetRequiredService<HttpClient>(),
-                    serviceProvider.GetRequiredService<IApi>(), environment);
-            });
-
-            services.AddScoped<IGiasFrontEnd>(sp =>
-            {
-                var httpClient = sp.GetRequiredService<HttpClient>();
-                var signInAuthority = sp.GetRequiredService<ISignInAuthority>();
-
-                return new GiasFrontEndViaHttp(httpClient, signInAuthority);
-            });
+                services.AddScoped<IUserPreferencesInPersistentStorage>(sp =>
+                    sp.GetRequiredService<IUserPreferencesInMigrationTarget>());
+            }
         }
     }
 }

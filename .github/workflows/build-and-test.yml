@@ -20,25 +20,25 @@ jobs:
 
     ## Include all git history (fetch depth 0) for enhanced SonarCloud analysis (default is 1 for most recent commit)
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
       ## SonarCloud Setup
       - name: Set up JDK 17
-        uses: actions/setup-java@v3
+        uses: actions/setup-java@v6
         with:
           java-version: 17
           distribution: 'zulu'
       - name: Cache SonarCloud packages
-        uses: actions/cache@v3
+        uses: actions/cache@v6
         with:
           path: ~\sonar\cache
           key: ${{ runner.os }}-sonar
           restore-keys: ${{ runner.os }}-sonar
       - name: Cache SonarCloud scanner
         id: cache-sonar-scanner
-        uses: actions/cache@v3
+        uses: actions/cache@v6
         with:
           path: .\.sonar\scanner
           key: ${{ runner.os }}-sonar-scanner
@@ -53,18 +53,18 @@ jobs:
 
       ## C-Sharp Setup
       - name: Setup .NET Core SDK ${{ env.DOTNET_VERSION }}
-        uses: actions/setup-dotnet@v3
+        uses: actions/setup-dotnet@v6
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}
 
       - name: Setup MSBuild
-        uses: microsoft/setup-msbuild@v1
+        uses: microsoft/setup-msbuild@v3
 
       - name: Setup NuGet
-        uses: NuGet/setup-nuget@v1.1.1
+        uses: NuGet/setup-nuget@v4
 
       - name: Setup VSTest
-        uses: darenm/Setup-VSTest@v1
+        uses: darenm/Setup-VSTest@3a16d909a1f3bbc65b52f8270d475d905e7d3e44   # v1.3
 
       - name: Restore Packages
         working-directory: ./Web
@@ -73,7 +73,7 @@ jobs:
       - name: Restore Packages
         working-directory: ./Web
         run: dotnet tool install --global dotnet-coverage
-      
+
       ## Clean build and test
       ## Currently manually specifying the tests to trigger -- unclear if these can be picked up automatically?
       - name: Build, Test, and Analyse
@@ -83,44 +83,44 @@ jobs:
         working-directory: ./Web
         run: |
           $env:EXIT_CODE=0
-          
+
           ..\.sonar\scanner\dotnet-sonarscanner begin /k:"DFE-Digital_get-information-about-schools" /o:"dfe-digital" /d:sonar.token="${{ secrets.SONAR_TOKEN }}" /d:sonar.host.url="https://sonarcloud.io" /d:sonar.cs.vscoveragexml.reportsPaths="**\TestResults\**\*.xml"
-          
+
           msbuild.exe EdubaseWeb.sln  /t:Rebuild /p:platform="Any CPU" /p:configuration="Release"
           if ($LASTEXITCODE -ne 0) { $env:EXIT_CODE=$LASTEXITCODE }
 
-          vstest.console.exe /Enablecodecoverage /Collect:"Code Coverage;Format=Xml" /ResultsDirectory:".\TestResults" .\Edubase.CommonUnitTests\bin\Release\Edubase.CommonUnitTests.dll              
-          if ($LASTEXITCODE -ne 0) { 
+          vstest.console.exe /Enablecodecoverage /Collect:"Code Coverage;Format=Xml" /ResultsDirectory:".\TestResults" .\Edubase.CommonUnitTests\bin\Release\Edubase.CommonUnitTests.dll
+          if ($LASTEXITCODE -ne 0) {
             Write-Host "CommonUnitTests failed with exit code $LASTEXITCODE"
-            $env:EXIT_CODE=$LASTEXITCODE 
+            $env:EXIT_CODE=$LASTEXITCODE
           }
-          
-          vstest.console.exe /Enablecodecoverage /Collect:"Code Coverage;Format=Xml" /ResultsDirectory:".\TestResults" .\Edubase.DataUnitTests\bin\Release\Edubase.DataUnitTests.dll                  
+
+          vstest.console.exe /Enablecodecoverage /Collect:"Code Coverage;Format=Xml" /ResultsDirectory:".\TestResults" .\Edubase.DataUnitTests\bin\Release\Edubase.DataUnitTests.dll
           if ($LASTEXITCODE -ne 0) {
             Write-Host "DataUnitTests failed with exit code $LASTEXITCODE"
-            $env:EXIT_CODE=$LASTEXITCODE 
+            $env:EXIT_CODE=$LASTEXITCODE
           }
-          
-          vstest.console.exe /Enablecodecoverage /Collect:"Code Coverage;Format=Xml" /ResultsDirectory:".\TestResults" .\Edubase.ServicesUnitTests\bin\Release\Edubase.ServicesUnitTests.dll          
-          if ($LASTEXITCODE -ne 0) { 
+
+          vstest.console.exe /Enablecodecoverage /Collect:"Code Coverage;Format=Xml" /ResultsDirectory:".\TestResults" .\Edubase.ServicesUnitTests\bin\Release\Edubase.ServicesUnitTests.dll
+          if ($LASTEXITCODE -ne 0) {
             Write-Host "ServicesUnitTests failed with exit code $LASTEXITCODE"
-            $env:EXIT_CODE=$LASTEXITCODE 
+            $env:EXIT_CODE=$LASTEXITCODE
           }
-          
+
           vstest.console.exe /Enablecodecoverage /Collect:"Code Coverage;Format=Xml" /ResultsDirectory:".\TestResults" .\Edubase.Web.ResourcesUnitTests\bin\Release\net48\Edubase.Web.ResourcesUnitTests.dll
           if ($LASTEXITCODE -ne 0) {
             Write-Host "Web.ResourcesUnitTests failed with exit code $LASTEXITCODE"
-            $env:EXIT_CODE=$LASTEXITCODE 
+            $env:EXIT_CODE=$LASTEXITCODE
           }
-          
-          vstest.console.exe /Enablecodecoverage /Collect:"Code Coverage;Format=Xml" /ResultsDirectory:".\TestResults" .\Edubase.Web.UIUnitTests\bin\Release\net48\Edubase.Web.UIUnitTests.dll        
+
+          vstest.console.exe /Enablecodecoverage /Collect:"Code Coverage;Format=Xml" /ResultsDirectory:".\TestResults" .\Edubase.Web.UIUnitTests\bin\Release\net48\Edubase.Web.UIUnitTests.dll
           if ($LASTEXITCODE -ne 0) {
             Write-Host "Web.UIUnitTests failed with exit code $LASTEXITCODE"
-            $env:EXIT_CODE=$LASTEXITCODE 
+            $env:EXIT_CODE=$LASTEXITCODE
           }
-          
+
           ..\.sonar\scanner\dotnet-sonarscanner end /d:sonar.token="${{ secrets.SONAR_TOKEN }}"
-          
+
           ## If any test errors, exit the job step and fail the build
           ## Note each individual command doesn't seem to cause the job step to return with a non-zero exit code
           ## Also note that if there are multiple errors returned from multiple test commands, only the last one will be stored in EXIT_CODE
@@ -130,7 +130,7 @@ jobs:
           }
 
       - name: Upload dotnet test results
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: dotnet-results-${{ env.DOTNET_VERSION }}
           path: ./Web/TestResults

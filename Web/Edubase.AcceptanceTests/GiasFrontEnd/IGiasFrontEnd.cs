@@ -1,10 +1,13 @@
-using Edubase.AcceptanceTests.Apis;
+using Edubase.AcceptanceTests.GiasFrontEnd.Pages;
 using Edubase.AcceptanceTests.Users;
 
 namespace Edubase.AcceptanceTests.GiasFrontEnd
 {
-    public interface IGiasFrontEnd : IApi
+    internal interface IGiasFrontEnd : IAsyncDisposable
     {
+        Task<GiasHomePage> OpenHomePage();
+        Task<GiasEstablishmentSearchPage> OpenEstablishmentSearchPage();
         Task SignIn(User user);
+        Task SignOut();
     }
 }
