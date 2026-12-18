@@ -1,5 +1,12 @@
 # Task 04 migration status review
 
+## Azure pipeline CA0055 fix (2026-12-18)
+
+- Azure `VSBuild` was passing `/p:RunCodeAnalysis=true` to the entire solution build. The legacy FxCop target then attempted to analyse the .NET 10 output `Web/Edubase.Common/bin/Release/net10.0/Edubase.Common.dll` and failed with `CA0055: Could not identify platform`.
+- Updated `pipelines/template-build-and-test.yml` to pass `/p:RunCodeAnalysis=false` for the solution packaging build. Legacy FxCop cannot analyse these .NET 10 assemblies; disabling that obsolete target does not disable compilation, packaging, test execution or the analyzers used by the modern .NET toolchain.
+- `Edubase.Common.csproj` builds successfully with `/p:RunCodeAnalysis=false`; the full solution build also succeeds locally. The only emitted warnings are the pre-existing AutoMapper 10.1.1 vulnerability warnings.
+- This is a pipeline build-validation fix only; deployment stages were not changed.
+
 ## Orphaned-code removal: BaseViewModel.cs / Permission.cs (2026-12-18)
 
 - Investigated outstanding item 3 from the "Development-stage progress check" entry below: why `Web/Edubase.Web.UI/Models/BaseViewModel.cs` and `Web/Edubase.Services/Security/Permissions/Permission.cs` were still `<Compile Remove>`-excluded after the SDK-style conversion, and whether they are still needed.
