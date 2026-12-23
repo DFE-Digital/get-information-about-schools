@@ -32,6 +32,7 @@ jobs:
         uses: DFE-Digital/github-actions/build-docker-image@master
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
+          snyk-token: ${{ secrets.SNYK_TOKEN }}
           dockerfile-path: ./Web/Edubase.Web.UI/Dockerfile
           context: ./Web
           target: final          
